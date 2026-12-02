@@ -28,8 +28,7 @@ fastapi==0.165.0
 uvicorn==0.55.0
 python-multipart==0.0.34
 mcp==2.3.0
-# type to isolate (AudioSep) and practice deck
-torchvision==0.26.0
+# type to isolate (AudioSep) and practice deck; torchvision itself comes with torch (its version follows torch's)
 lightning==2.6.6
 torchlibrosa==0.1.0
 ftfy==6.3.1

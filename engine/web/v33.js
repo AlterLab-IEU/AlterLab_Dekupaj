@@ -2,7 +2,7 @@
 const LIB = { all: [], filter: "all", q: "" };
 
 function libKind(p) {
-  if (p.status === "error") return "failed";
+  if (p.status === "error") return p.error === "cancelled" ? "cancelled" : "failed";
   if (p.status === "queued" || p.status === "processing") return "busy";
   return p.mode === "song" ? "song" : "film";
 }
@@ -43,7 +43,7 @@ function libRow(p, n) {
     libWave(p),
     h("div", { class: "acts" },
       kind === "busy" ? h("button", { class: "key", onclick: () => act(p.id, "cancel") }, h("span", {}, "cancel")) : null,
-      kind === "failed" ? h("button", { class: "key orange", onclick: () => act(p.id, "retry") }, h("span", {}, "retry")) : null,
+      kind === "failed" || kind === "cancelled" ? h("button", { class: "key orange", onclick: () => act(p.id, "retry") }, h("span", {}, "retry")) : null,
       kind !== "busy" ? h("button", { class: "key", "aria-label": `Delete ${p.name}`, onclick: () => del(p) }, h("span", {}, "delete")) : null),
     kind === "busy" ? h("div", { class: "bar" }, h("i", { style: `width:${Math.round((p.progress || 0) * 100)}%` })) : null,
     kind === "failed" && p.error ? libErr(p) : null);

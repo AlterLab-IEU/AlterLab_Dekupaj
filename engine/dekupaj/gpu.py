@@ -1,12 +1,31 @@
 """GPU memory cap. Every DEKUPAJ process stays under DEKUPAJ_GPU_GB (default 24) of VRAM, so the rest of the card is free
-for other work. When a stage hits the cap, cached models are dropped and the stage runs once more."""
+for other work. When a stage hits the cap, cached models are dropped and the stage runs once more.
+
+On a Mac the GPU shares the computer's memory, and macOS says how much of it the GPU may use
+(torch.mps.recommended_max_memory: about 28 GB on a 36 GB machine, about 11 GB on 16 GB). Unless DEKUPAJ_GPU_GB is
+set, the cap there is 65 % of that, at most 24 GB, so the rest of the Mac stays usable."""
 from __future__ import annotations
 
 import gc
 import os
 import sys
 
-GB = float(os.environ.get("DEKUPAJ_GPU_GB", "24"))
+
+def _default_gb() -> float:
+    env = os.environ.get("DEKUPAJ_GPU_GB", "").strip()
+    if env:
+        return float(env)
+    try:
+        import torch
+
+        if sys.platform == "darwin" and getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+            return round(min(24.0, 0.65 * torch.mps.recommended_max_memory() / 2 ** 30), 1)
+    except Exception:  # noqa: BLE001
+        pass
+    return 24.0
+
+
+GB = _default_gb()
 _capped = False
 
 
@@ -36,6 +55,16 @@ def used_gb() -> float:
     if getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
         return torch.mps.driver_allocated_memory() / 2 ** 30
     return 0.0
+
+
+def empty_cache() -> None:
+    """Give cached GPU memory back: NVIDIA or Apple GPU (torch.cuda.empty_cache alone does nothing on a Mac)."""
+    import torch
+
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+        torch.mps.empty_cache()
 
 
 def free_models() -> None:

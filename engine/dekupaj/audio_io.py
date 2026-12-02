@@ -21,9 +21,32 @@ def _tool(name: str) -> str:
 
 FFMPEG = _tool("ffmpeg")
 FFPROBE = _tool("ffprobe")
+def _mac_major() -> int:
+    import platform
+
+    try:
+        return int(platform.mac_ver()[0].split(".")[0])
+    except ValueError:
+        return 0
+
+
+def _trial(dev: str) -> None:
+    """The operations the separators lean on (reflect pad, STFT, GELU), once, small."""
+    x = torch.randn(1, 2, 4096, device=dev)
+    x = torch.nn.functional.pad(x, (256, 256), mode="reflect")
+    spec = torch.stft(x.reshape(2, -1), 512, window=torch.hann_window(512, device=dev), return_complex=True)
+    torch.nn.functional.gelu(torch.view_as_real(spec)).sum().item()
+
+
 def _pick_device() -> str:
-    """DEKUPAJ_DEVICE=cuda|mps|cpu overrides; else NVIDIA, then Apple Silicon, then CPU."""
+    """DEKUPAJ_DEVICE=cuda|mps|cpu overrides; else NVIDIA, then the Apple GPU from macOS 15, then the processor.
+
+    Apple GPU before macOS 15: on 13 torch's Metal kernels fail ("language version 3.1 is incompatible with this
+    OS"); on 14 a small run passes and then the whole process aborts inside a linear layer (an Objective-C exception
+    no Python code can catch). So those Macs use the processor. A small trial run decides the rest: a failure there
+    means slower, not a crash."""
     import os
+    import sys
 
     want = os.environ.get("DEKUPAJ_DEVICE")
     if want:
@@ -31,7 +54,13 @@ def _pick_device() -> str:
     if torch.cuda.is_available():
         return "cuda"
     if getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
-        return "mps"
+        if sys.platform == "darwin" and _mac_major() < 15:
+            return "cpu"
+        try:
+            _trial("mps")
+            return "mps"
+        except Exception:  # noqa: BLE001
+            return "cpu"
     return "cpu"
 
 

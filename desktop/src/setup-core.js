@@ -22,6 +22,18 @@ function hasNvidia() {
   try { return spawnSync("nvidia-smi", ["-L"], { encoding: "utf8", timeout: 8000, windowsHide: true }).status === 0; } catch { return false; }
 }
 
+// macOS major version, 0 elsewhere. PyTorch 2.15 wheels need macOS 14; the Apple GPU is used from macOS 15
+// (the engine's own rule: on 13 and 14 torch's Metal kernels fail or abort the process).
+function macMajor() {
+  if (!MAC) return 0;
+  try { return parseInt(spawnSync("sw_vers", ["-productVersion"], { encoding: "utf8", timeout: 5000 }).stdout, 10) || 0; } catch { return 0; }
+}
+
+// PyTorch per platform. macOS 14+: 2.15, measured on an M3 Max 1.5-2x faster on Metal than 2.11 with a third of the
+// memory for the RoFormer separators. Elsewhere 2.11 stays until 2.15 has been timed on NVIDIA.
+const TORCH_MAC = ["torch==2.15.0", "torchaudio==2.11.1", "torchvision==0.29.2"];
+const TORCH = ["torch==2.11.0", "torchaudio==2.11.0", "torchvision==0.26.0"];
+
 function freeGB(dir) {
   try { fs.mkdirSync(dir, { recursive: true }); const s = fs.statfsSync(dir); return (s.bavail * s.bsize) / 2 ** 30; } catch { return null; }
 }
@@ -41,7 +53,8 @@ class Engine {
     this.progress = progress;
     this.child = null;
     this.version = fs.readFileSync(path.join(engineSrc, "VERSION"), "utf8").trim();
-    this.gpu = hasNvidia() ? "nvidia" : MAC ? "apple" : "cpu";
+    this.mac = macMajor();
+    this.gpu = hasNvidia() ? "nvidia" : MAC && this.mac >= 15 ? "apple" : "cpu";
   }
 
   env(extra = {}) {
@@ -52,7 +65,6 @@ class Engine {
       PYTORCH_ENABLE_MPS_FALLBACK: "1", HF_HUB_DISABLE_TELEMETRY: "1", HF_HUB_DISABLE_SYMLINKS_WARNING: "1", DO_NOT_TRACK: "1",
       PATH: [this.bin, path.join(this.dir, "tools", "bin"), process.env.PATH].join(path.delimiter), ...extra,
     };
-    if (MAC && !e.DEKUPAJ_GPU_GB) e.DEKUPAJ_GPU_GB = String(Math.max(6, Math.min(24, Math.round(os.totalmem() / 2 ** 30 / 2.5))));
     return e;
   }
 
@@ -102,11 +114,12 @@ class Engine {
   steps({ models = true, midi = true } = {}) {
     const torchIdx = this.gpu === "nvidia" ? ["--index-url", "https://download.pytorch.org/whl/cu128"]
       : WIN || process.platform === "linux" ? ["--index-url", "https://download.pytorch.org/whl/cpu"] : [];
+    const torchPkgs = MAC && this.mac >= 14 ? TORCH_MAC : TORCH;
     const S = [
       { id: "engine", label: "copy the engine", gb: 0, fn: () => this.copyEngine() },
       { id: "python", label: "python 3.12", gb: 0.1, fn: () => this.run(this.uv, ["venv", "--allow-existing", "--python", "3.12", ".venv"]) },
       { id: "torch", label: this.gpu === "nvidia" ? "pytorch · cuda 12.8" : this.gpu === "apple" ? "pytorch · apple metal" : "pytorch · cpu", gb: 2.6,
-        fn: () => this.run(this.uv, ["pip", "install", "--python", this.py, "torch==2.11.0", "torchaudio==2.11.0", "torchvision==0.26.0", ...torchIdx]) },
+        fn: () => this.run(this.uv, ["pip", "install", "--python", this.py, ...torchPkgs, ...torchIdx]) },
       { id: "deps", label: "libraries", gb: 1.5, fn: () => this.run(this.uv, ["pip", "install", "--python", this.py, "-r", "requirements.txt"]) },
       { id: "ffmpeg", label: "ffmpeg + ffprobe", gb: 0.15, fn: () => this.ffmpeg() },
     ];
@@ -222,7 +235,10 @@ class Engine {
     let port = 8790;
     while (!(await Engine.portFree(port))) port++;
     const log = fs.openSync(path.join(this.data, "logs", "server.log"), "a");
-    this.server = spawn(this.py, ["server.py"], { cwd: this.dir, env: this.env({ DEKUPAJ_PORT: String(port) }), windowsHide: true,
+    // Setup has fetched every model, so the engine runs offline (no Hugging Face calls per job) and without progress bars
+    // in server.log; DEKUPAJ's own lines say where a job is.
+    const quiet = { HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", HF_HUB_DISABLE_PROGRESS_BARS: "1", TQDM_DISABLE: "1", TRANSFORMERS_VERBOSITY: "error" };
+    this.server = spawn(this.py, ["server.py"], { cwd: this.dir, env: this.env({ DEKUPAJ_PORT: String(port), ...quiet }), windowsHide: true,
       stdio: ["ignore", log, log], detached: !WIN });
     const url = `http://127.0.0.1:${port}`;
     const t0 = Date.now();

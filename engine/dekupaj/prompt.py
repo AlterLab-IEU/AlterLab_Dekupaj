@@ -86,8 +86,9 @@ def extract(x: np.ndarray, text: str | None = None, example: np.ndarray | None =
         return _extract(m, x, text, example, n_fft, hop)
     finally:  # park it: the bench server stays up beside full splits that want the whole card
         m.to("cpu")
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+        from .gpu import empty_cache
+
+        empty_cache()
 
 
 def _extract(m, x: np.ndarray, text: str | None, example: np.ndarray | None, n_fft: int, hop: int) -> np.ndarray:

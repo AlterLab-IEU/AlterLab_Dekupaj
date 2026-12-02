@@ -465,6 +465,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 12px; padding: 0; m
 .plist .t-song { color: #3DDC84; } .plist .t-film { color: #7FA3FF; } .plist .t-failed { color: #FF6A3D; } .plist .t-busy { color: #F5C242; }
 .plist .pwave { width: 160px; height: 28px; background: #0B0B0A; border-radius: 3px; box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255,255,255,.08); }
 .plist .k-failed .pwave, .plist .k-busy .pwave { opacity: .35; }
+.plist .t-cancelled { color: #9A958C; } .plist .k-cancelled .pwave { opacity: .35; }
 .plist .perr { grid-column: 2 / -1; font: 11px var(--mono); color: #FF8A60; }
 .plist .perr summary { cursor: pointer; min-height: 24px; display: flex; align-items: center; gap: 4px; list-style: none; }
 .plist .perr summary::-webkit-details-marker { display: none; }

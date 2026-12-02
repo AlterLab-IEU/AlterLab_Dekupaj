@@ -6,7 +6,10 @@
 """
 from __future__ import annotations
 
+import contextlib
+import os
 import sys
+import threading
 from functools import lru_cache
 from pathlib import Path
 
@@ -23,6 +26,10 @@ BANDIT_REPO = ROOT / "third_party" / "bandit-v2"
 BANDIT_SR = 48000
 VOCALS = "roformer-model-bs-roformer-vocals-revive-v3e-by-unwa"
 MEGA = "roformer-model-bs-roformer-mvsep-mega-53-stems"
+
+# Called once per model chunk as TICK(done, total) while a RoFormer runs. The pipeline sets it to move the stage label
+# and to stop a cancelled job inside a long pass (it raises), not only between stages.
+TICK = None
 
 
 def _fit(x: np.ndarray, n: int) -> np.ndarray:
@@ -82,7 +89,9 @@ def bandit_split(mix: np.ndarray, chunk_s: float = 8.0, batch: int = 8, shift: i
                 if not is_oom(e) or batch == 1:
                     raise
                 batch = max(1, batch // 2)
-                torch.cuda.empty_cache()
+                from .gpu import empty_cache
+
+                empty_cache()
                 continue
             i += len(group)
             for stem in out:
@@ -133,7 +142,9 @@ def bandit_multi(mix: np.ndarray, shifts_s=(0.0, 1.0, 2.0, 3.0), flip: bool = Tr
                 if not is_oom(e) or batch == 1:
                     raise
                 batch = max(1, batch // 2)
-                torch.cuda.empty_cache()
+                from .gpu import empty_cache
+
+                empty_cache()
                 continue
             i += len(group)
             for stem in out:
@@ -278,14 +289,164 @@ class _FullLength(torch.nn.Module):
 
 _BASE: dict[str, int] = {}  # slug -> the model's own chunk size
 _SHRINK: dict[str, int] = {}  # slug -> 1, 2, 4: how far the chunk had to shrink to fit under the GPU cap
+GROUP = 8  # stems per mask / ISTFT group in many-stem models (the 53-stem model)
 
 
 def _chunk_attr(cfg):
     return (cfg.inference, "chunk_size") if hasattr(cfg.inference, "chunk_size") else (cfg.audio, "chunk_size")
 
 
+class _Stop(Exception):
+    def __init__(self, x: torch.Tensor):
+        super().__init__("backbone done")
+        self.x = x
+
+
+_GRAB = threading.local()
+
+
+def _grab_input(_module, args):
+    if getattr(_GRAB, "on", False):
+        raise _Stop(args[0])
+
+
+class _GroupedTail(torch.nn.Module):
+    """BSRoformer.forward for inference, with the mask tail run GROUP stems at a time.
+
+    The stock tail stacks every stem's mask, multiplies the complex STFT and inverts stems x channels in one go; for
+    the 53-stem model that peak is larger than the whole backbone and does not fit a Mac's GPU share at the model's
+    own chunk. Here the backbone runs once (a pre-hook on the first mask estimator stops the stock forward and hands
+    back its input), then mask, complex multiply and ISTFT run per group with the same operations as the stock tail,
+    so every stem comes out the same; only the peak memory drops."""
+
+    def __init__(self, m: torch.nn.Module, group: int = GROUP):
+        super().__init__()
+        self.m, self.g = m, group
+        m.mask_estimators[0].register_forward_pre_hook(_grab_input)
+
+    def forward(self, raw_audio: torch.Tensor) -> torch.Tensor:
+        from bs_roformer.bs_roformer import pack_one, unpack_one
+        from einops import rearrange
+
+        m = self.m
+        _GRAB.on = True
+        try:
+            m(raw_audio)
+            raise RuntimeError("grouped tail: the mask-estimator hook did not fire")
+        except _Stop as stop:
+            x = stop.x
+        finally:
+            _GRAB.on = False
+        dev = raw_audio.device
+        ra = raw_audio if raw_audio.ndim == 3 else rearrange(raw_audio, "b t -> b 1 t")
+        ra, ps = pack_one(ra, "* t")
+        win = m.stft_window_fn(device=dev)
+        st = torch.view_as_real(torch.stft(ra, **m.stft_kwargs, window=win, return_complex=True))
+        st = unpack_one(st, ps, "* f t c")[:, :, m.freq_slice]
+        st = torch.view_as_complex(rearrange(st, "b s f t c -> b (f s) t c").contiguous())[:, None]
+        outs = []
+        for a in range(0, len(m.mask_estimators), self.g):
+            grp = m.mask_estimators[a:a + self.g]
+            mk = torch.stack([fn(x) for fn in grp], dim=1)
+            mk = torch.view_as_complex(rearrange(mk, "b n t (f c) -> b n f t c", c=2).contiguous())
+            s = rearrange(st * mk, "b n (f s) t -> (b n s) f t", s=m.audio_channels)
+            s = F.pad(s, (0, 0, *m.freq_pad))
+            if getattr(m, "zero_dc", False):
+                s = s.index_fill(1, torch.tensor(0, device=dev), 0.0)
+            r = torch.istft(s, **m.stft_kwargs, window=win, return_complex=False)
+            outs.append(rearrange(r, "(b n s) t -> b n s t", s=m.audio_channels, n=len(grp)))
+            del mk, s, r
+        return torch.cat(outs, dim=1)
+
+
+@lru_cache(None)
+def _net(slug: str) -> torch.nn.Module:
+    """The model as the chunk loop calls it: full-length output, and the grouped tail for many-stem models."""
+    _, model = roformer(slug)
+    ests = getattr(model, "mask_estimators", None)
+    if ests is not None and len(ests) > GROUP and all(hasattr(model, a) for a in ("freq_slice", "freq_pad", "stft_kwargs", "stft_window_fn")):
+        return _FullLength(_GroupedTail(model))
+    return _FullLength(model)
+
+
+def _precision():
+    """NVIDIA: autocast, as bs-roformer-infer always did there. Apple GPU: float16 autocast too (DEKUPAJ_FP32=1 turns it
+    off); measured on an M3 Max it is 15-20 % faster, needs less memory, and the difference sits 45-52 dB under the mix."""
+    if DEV == "cuda":
+        return torch.autocast(device_type="cuda")
+    if DEV == "mps" and os.environ.get("DEKUPAJ_FP32") != "1":
+        return torch.autocast(device_type="mps", dtype=torch.float16)
+    return contextlib.nullcontext()
+
+
+def _demix(cfg, net: torch.nn.Module, mix: np.ndarray) -> np.ndarray:
+    """bs_roformer.utils.demix_track over the whole input in one pass: same chunk, overlap, fade window, reflect border
+    and chunk padding, so the result matches demix_track run on the whole track. The sum builds up in host memory (a
+    53-stem song never sits on the GPU, so the track no longer has to be cut into pieces, each padded again), the
+    weight is one row instead of a copy per stem and channel, each chunk reports to TICK, and nothing is printed.
+    (2, n) -> (stems, 2, n)"""
+    obj, attr = _chunk_attr(cfg)
+    C = int(getattr(obj, attr))
+    N = int(cfg.inference.num_overlap)
+    step, fade = C // N, C // 10
+    border = C - step
+    t = torch.from_numpy(np.ascontiguousarray(mix, dtype=np.float32))
+    pad = border if t.shape[1] > 2 * border and border > 0 else 0
+    if pad:
+        t = F.pad(t, (pad, pad), mode="reflect")
+    T = t.shape[1]
+    win = torch.ones(C)
+    win[-fade:] *= torch.linspace(1, 0, fade)
+    win[:fade] *= torch.linspace(0, 1, fade)
+    win = win.to(DEV)
+    starts = list(range(0, T, step))
+    acc = None
+    wsum = np.zeros(T, np.float32)
+    dev_t = t.to(DEV)
+    with torch.inference_mode(), _precision():
+        for k, i in enumerate(starts):
+            part = dev_t[:, i:i + C]
+            L = part.shape[-1]
+            if L < C:
+                if L > C // 2 + 1:
+                    part = F.pad(part, (0, C - L), mode="reflect")
+                else:
+                    part = F.pad(part, (0, C - L, 0, 0), mode="constant", value=0)
+            y = net(part.unsqueeze(0))[0]
+            w = win.clone()
+            if i == 0:
+                w[:fade] = 1
+            elif i + C >= T:
+                w[-fade:] = 1
+            y = (y[..., :L].float() * w[:L]).cpu().numpy()
+            if y.ndim == 2:
+                y = y[None]
+            if acc is None:
+                acc = np.zeros(y.shape[:-1] + (T,), np.float32)
+            acc[..., i:i + L] += y
+            wsum[i:i + L] += w[:L].cpu().numpy()
+            if TICK is not None:
+                TICK(k + 1, len(starts))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        np.divide(acc, wsum, out=acc)
+    np.nan_to_num(acc, copy=False, nan=0.0)
+    return acc[..., pad:-pad] if pad else acc
+
+
+def _pieces() -> bool:
+    """Cut long input into 60 s pieces (3.3.2 behaviour) or run the whole track in one pass.
+
+    One pass is how the reference demix_track runs and spends no extra chunks on piece borders. It is the default on
+    the Apple GPU and the processor. On NVIDIA the pieces stay for now: the model's output depends on where its 11-20 s
+    windows fall, so after the first minute a stem can differ from 3.3.2 (by up to 12 dB in places on a vocoder vocal),
+    and the published 5090 benchmarks were measured with pieces. DEKUPAJ_PIECES=1 / 0 forces either."""
+    env = os.environ.get("DEKUPAJ_PIECES", "").strip()
+    return env == "1" if env in ("0", "1") else DEV == "cuda"
+
+
 def roformer_separate(slug: str, x: np.ndarray, piece_s: float = 60.0, fade_s: float = 2.0) -> dict[str, np.ndarray]:
-    """Run _roformer_split; out of memory -> half the model chunk and shorter pieces, then a quarter."""
+    """(2, n) at 44.1 kHz -> {instrument: (2, n)}; a single-target model also returns 'rest' = input minus target.
+    Out of GPU memory -> half the model chunk (and half the piece), then a quarter."""
     from .gpu import is_oom
 
     while True:
@@ -295,7 +456,7 @@ def roformer_separate(slug: str, x: np.ndarray, piece_s: float = 60.0, fade_s: f
         base = _BASE.setdefault(slug, int(getattr(obj, attr, 588800)))
         try:
             setattr(obj, attr, int(base // k))
-            return _roformer_split(slug, x, piece_s / k, fade_s)
+            return _roformer_split(slug, x, piece_s / k, fade_s) if _pieces() else _roformer_once(slug, x)
         except Exception as e:  # noqa: BLE001
             if not is_oom(e) or k >= 4:
                 raise
@@ -304,53 +465,75 @@ def roformer_separate(slug: str, x: np.ndarray, piece_s: float = 60.0, fade_s: f
         import gc  # outside the except: the traceback no longer pins the failed tensors
 
         gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+        from .gpu import empty_cache
+
+        empty_cache()
+
+
+def _n_chunks(cfg, n: int) -> int:
+    """How many model chunks _demix runs on n samples (same padding rule)."""
+    obj, attr = _chunk_attr(cfg)
+    C = int(getattr(obj, attr))
+    step = C // int(cfg.inference.num_overlap)
+    border = C - step
+    T = n + (2 * border if n > 2 * border and border > 0 else 0)
+    return -(-T // step)
 
 
 def _roformer_split(slug: str, x: np.ndarray, piece_s: float = 60.0, fade_s: float = 2.0) -> dict[str, np.ndarray]:
-    """(2, n) at 44.1 kHz -> {instrument: (2, n)}; a single-target model also returns 'rest' = input minus target.
-    Long input runs in pieces of piece_s seconds joined with fade_s crossfades, so a full song with 53 stems stays
-    under the GPU cap."""
+    """3.3.2's pieces: piece_s seconds joined with fade_s crossfades, each piece run on its own. TICK counts chunks
+    across all pieces."""
+    global TICK
     n = x.shape[1]
     step, fade = int(piece_s * SR), int(fade_s * SR)
-    if n > step + fade:
-        out: dict[str, np.ndarray] = {}
-        weight = np.zeros(n, np.float32)
-        for s0 in range(0, n, step):
-            a, b = max(0, s0 - fade), min(n, s0 + step + fade)
+    if n <= step + fade:
+        return _roformer_once(slug, x)
+    spans = []
+    for s0 in range(0, n, step):
+        a, b = max(0, s0 - fade), min(n, s0 + step + fade)
+        spans.append((a, b))
+        if b >= n:
+            break
+    cfg, _ = roformer(slug)
+    sizes = [_n_chunks(cfg, b - a) for a, b in spans]
+    outer, done = TICK, [0]
+
+    def tick(i: int, _total: int) -> None:
+        if outer is not None:
+            outer(done[0] + i, sum(sizes))
+
+    out: dict[str, np.ndarray] = {}
+    weight = np.zeros(n, np.float32)
+    TICK = tick
+    try:
+        for (a, b), m in zip(spans, sizes):
             part = _roformer_once(slug, x[:, a:b])
+            done[0] += m
             w = np.ones(b - a, np.float32)
             if a > 0:
                 w[: 2 * fade] = np.linspace(0, 1, 2 * fade, dtype=np.float32)
             if b < n:
                 w[-2 * fade:] = np.minimum(w[-2 * fade:], np.linspace(1, 0, 2 * fade, dtype=np.float32))
-            for k, v in part.items():
-                out.setdefault(k, np.zeros((2, n), np.float32))[:, a:b] += v * w
+            for key, v in part.items():
+                out.setdefault(key, np.zeros((2, n), np.float32))[:, a:b] += v * w
             weight[a:b] += w
-            if b >= n:
-                break
-        weight[weight < 1e-6] = 1.0
-        return {k: v / weight for k, v in out.items()}
-    return _roformer_once(slug, x)
+    finally:
+        TICK = outer
+    weight[weight < 1e-6] = 1.0
+    return {key: v / weight for key, v in out.items()}
 
 
 def _roformer_once(slug: str, x: np.ndarray) -> dict[str, np.ndarray]:
-    from bs_roformer.utils import demix_track
-
-    cfg, model = roformer(slug)
+    cfg, _ = roformer(slug)
     msr = int(getattr(cfg.audio, "sample_rate", SR))
     n = x.shape[1]
     y = resample(x, msr) if msr != SR else x
-    with torch.inference_mode():
-        res = demix_track(cfg, _FullLength(model), torch.from_numpy(np.ascontiguousarray(y)).float(), DEV)
-    res = res[0] if isinstance(res, tuple) else res
-    out = {}
-    for k, v in res.items():
-        v = v.detach().cpu().numpy() if isinstance(v, torch.Tensor) else np.asarray(v)
-        v = v.astype(np.float32)
-        out[k] = _fit(resample(v, SR, msr) if msr != SR else v, n)
+    est = _demix(cfg, _net(slug), y)
     target = getattr(cfg.training, "target_instrument", None)
+    names = [target] if target else list(cfg.training.instruments)
+    out = {}
+    for k, v in zip(names, est):
+        out[k] = _fit(resample(v, SR, msr) if msr != SR else v, n)
     if target and target in out:
         out["rest"] = x - out[target]
     return out
@@ -431,8 +614,9 @@ def dereverb(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def release() -> None:
     for f in (bandit, dbs, roformer, drumsep_model):
         f.cache_clear()
-    if DEV == "cuda":
-        torch.cuda.empty_cache()
+    from .gpu import empty_cache
+
+    empty_cache()
 
 
 # ---------------------------------------------------------------- dialogue noise (DeepFilterNet3 binary)

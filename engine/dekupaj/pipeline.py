@@ -117,6 +117,16 @@ def run(pdir: Path, library, settings: dict | None = None) -> dict:
         save(pdir, p)
         log(name)
 
+    def tick(done: int, total: int) -> None:
+        """Per model chunk inside a long pass: the stage label counts chunks, and a cancel stops the pass here."""
+        if (pdir / "CANCEL").exists():
+            (pdir / "CANCEL").unlink(missing_ok=True)
+            raise RuntimeError("cancelled")
+        if last[1]:
+            p.update(stage=f"{last[1]} · {done}/{total}")
+            save(pdir, p)
+
+    engines.TICK = tick
     try:
         src = pdir / p["source"]
         stage("Reading the file", 0.02)
@@ -358,9 +368,14 @@ def run(pdir: Path, library, settings: dict | None = None) -> dict:
         log(f"done: {len(rows)} rows, {len(fx_events)} effects ({n_unsure} unsure), {len(lines)} lines, "
             f"{len(speakers)} voices, {len(cues)} music cues in {p['elapsed']} s, GPU peak {p['gpu_peak_gb']} of {GB:g} GB")
     except Exception as e:  # noqa: BLE001
-        log(traceback.format_exc())
-        p.update(status="error", error=str(e), stage="Failed")
+        if str(e) == "cancelled":
+            log("cancelled")
+            p.update(status="error", error="cancelled", stage="Cancelled")
+        else:
+            log(traceback.format_exc())
+            p.update(status="error", error=str(e), stage="Failed")
         save(pdir, p)
     finally:
+        engines.TICK = None
         logf.close()
     return p

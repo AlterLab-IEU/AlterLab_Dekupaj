@@ -99,9 +99,9 @@ def transcribe_words(mono: np.ndarray, windows: list[tuple[float, float]], langu
             if not is_oom(e) or bs == 1:
                 raise
             bs //= 2
-            import torch
+            from .gpu import empty_cache
 
-            torch.cuda.empty_cache()
+            empty_cache()
     words = []
     for (w0, w1), out in zip(windows, outs):
         for c in out.get("chunks") or []:

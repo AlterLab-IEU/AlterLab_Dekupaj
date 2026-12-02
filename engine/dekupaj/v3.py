@@ -227,7 +227,7 @@ def vocal_pitch(pdir: Path, row: dict) -> dict:
 
     x = read_wav(pdir / row["file"])
     y = resample(to_mono(x)[None], 16000)[0].astype(np.float32)
-    dev = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+    from .audio_io import DEV as dev  # same device rule as the separators (no Apple GPU before macOS 15)
     audio = torch.from_numpy(y)[None]
     hop = 160
     f0, per = torchcrepe.predict(audio, 16000, hop, 65.0, 1100.0, "full", decoder=torchcrepe.decode.viterbi,
@@ -237,8 +237,9 @@ def vocal_pitch(pdir: Path, row: dict) -> dict:
     f0, per = f0[0].cpu().numpy(), per[0].cpu().numpy()
     if hasattr(torchcrepe.infer, "model"):
         del torchcrepe.infer.model  # the bench must not sit on VRAM
-    if dev == "cuda":
-        torch.cuda.empty_cache()
+    from .gpu import empty_cache
+
+    empty_cache()
     n = len(f0)
     frame = np.lib.stride_tricks.sliding_window_view(np.pad(y, (512, 512)), 1024)[::hop][:n]
     loud = 10 * np.log10(np.mean(frame ** 2, axis=1) + 1e-12)

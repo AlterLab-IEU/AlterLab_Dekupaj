@@ -10,7 +10,9 @@ import torch
 
 from .audio_io import DEV, SR, resample
 
-HALF = torch.float16 if DEV == "cuda" else torch.float32
+# Half precision on both GPUs. On an M3 Max, Whisper word timing in float16 gave the same words as float32 with half the
+# memory (7 GB instead of 13 GB, which did not fit a Mac's GPU share); the processor stays float32.
+HALF = torch.float16 if DEV in ("cuda", "mps") else torch.float32
 
 
 def _t(x):
@@ -204,8 +206,9 @@ def clap_text_bank(prompts: tuple[str, ...]) -> np.ndarray:
 def unload_all() -> None:
     for f in (dnr, demucs6, whisper, speaker_model, ast, panns, clap, clap_text_bank):
         f.cache_clear()
-    if DEV == "cuda":
-        torch.cuda.empty_cache()
+    from .gpu import empty_cache
+
+    empty_cache()
 
 
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")

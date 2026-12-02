@@ -7,9 +7,12 @@ for t in git ffmpeg uv; do command -v $t >/dev/null || { echo "$t not found (mac
 uv venv --python 3.12 .venv
 PY=.venv/bin/python
 if [[ "$(uname)" == "Darwin" ]]; then
-  uv pip install --python $PY torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0            # MPS build is the default wheel on macOS
-  export PYTORCH_ENABLE_MPS_FALLBACK=1
-  : "${DEKUPAJ_GPU_GB:=12}"; export DEKUPAJ_GPU_GB                        # leave room for the OS in unified memory
+  if (( $(sw_vers -productVersion | cut -d. -f1) >= 14 )); then        # 2.15: much faster Metal, needs macOS 14
+    uv pip install --python $PY torch==2.15.0 torchaudio==2.11.1 torchvision==0.29.2
+  else
+    uv pip install --python $PY torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0
+  fi
+  export PYTORCH_ENABLE_MPS_FALLBACK=1                                   # GPU from macOS 15; the GPU cap follows macOS's own limit
 elif command -v nvidia-smi >/dev/null; then
   uv pip install --python $PY torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
 else

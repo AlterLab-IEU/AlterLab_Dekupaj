@@ -1,19 +1,31 @@
-DEKUPAJ 3.3.2 - first-run setup fixes.
+DEKUPAJ 3.3.3 - Mac: songs finish, separation about twice as fast.
 
 **Windows 10/11 x64**  `DEKUPAJ-Setup-win-x64.exe` · **macOS 13+, Apple Silicon**  `DEKUPAJ-mac-arm64.dmg`
 
-- Model downloads are faster and resumable: large files over four connections, six downloads at a time, picked up where they stopped if setup is interrupted. Every model checkpoint is checked by size and SHA-256.
-- The MVSep mega 53-stems checkpoint comes first from a byte-identical Hugging Face copy (accepted only if its SHA-256 matches the publisher's file), then from the publisher's GitHub release.
-- A model file cut short by an earlier interrupted setup is detected and downloaded again.
-- The setup screen shows the combined speed, the slowest file and the time left; the log no longer fills with progress bars.
+On a Mac, a song could stop at *Drums, bass, guitar, piano, other* or at *Lyrics* with "out of memory". 3.3.3 fixes that
+and speeds up separation on Apple Silicon:
 
-Updating from 3.3.0 / 3.3.1: install over it; setup runs again, keeps your models and fetches only what is missing.
+- PyTorch 2.15 on macOS 14 and later (2.11 on macOS 13). On an M3 Max its Metal kernels run the separators 1.5-2x faster
+  with about a third of the memory, with the same output.
+- The 53-instrument model builds its masks a few instruments at a time, so it now fits a Mac's share of memory at the
+  chunk size it was trained on (the same result, bit for bit).
+- Separation and lyrics run in half precision on the Apple GPU, as they already did on NVIDIA.
+- The memory cap on a Mac follows what macOS lets the GPU use (65 %), not a fixed part of the RAM.
+- On the Apple GPU a song runs through each model in one pass instead of 60-second pieces (no padded piece borders to
+  compute). After the first minute this can change a stem compared with 3.3.2: the model's output depends on where
+  its windows fall. NVIDIA keeps the pieces for now (`DEKUPAJ_PIECES=0` / `1` forces either).
+- The Apple GPU is used from macOS 15; on macOS 13 and 14 DEKUPAJ runs on the processor (torch's Metal code fails there).
+- Long passes show their progress (*Lifting the vocals · 12/81*), and *cancel* stops a job within seconds instead of at
+  the next step. A cancelled job is shown as cancelled, not failed.
+- After setup the engine works offline and its log no longer fills with progress bars.
+
+Updating from 3.3.x: install over it. Setup runs again, swaps PyTorch on a Mac (about 300 MB), keeps your models.
 
 The installers are small: on first launch DEKUPAJ installs its own Python and PyTorch and downloads about 14 GB of models
 (28 GB free during setup, about 20 GB once installed) into a folder you choose. Free for non-commercial use; see `MODELS.md` for each model's licence.
 
 - Windows: NVIDIA GPU recommended. Not code-signed: SmartScreen → *More info* → *Run anyway*.
 - macOS: not notarised. First launch: right-click → *Open* (macOS 15: System Settings → Privacy & Security → Open Anyway).
-  If macOS says the app is damaged: `xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app`. Mac separation speed is not measured yet.
+  If macOS says the app is damaged: `xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app`.
 
 Checksums: `SHA256SUMS.txt`.
