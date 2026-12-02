@@ -218,23 +218,31 @@ def run_song(pdir: Path, mix: np.ndarray, settings: dict, log, stage) -> dict:
     del mega
     free_models()
 
+    # Quick split (settings["quick"]): stems only. The three vocal steps below take about 40 % of a song's time on an
+    # M3 Max (lead/backing 5:45, de-reverb 2:33, lyrics 1:43 of 22:55 for a 7 min song); every row that is made comes
+    # out the same as in a full split, the vocal just stays one row and there are no lyric lines.
+    quick = bool(settings.get("quick"))
+
     # ---- 4. lead / backing
-    stage("Lead and backing vocals", 0.55)
     lead, back = vox, None
-    if rms_db(vox) > -50:
-        free_models()
-        kp = retry_oom(engines.roformer_separate, KARAOKE, vox)
-        log("karaoke model stems: " + ", ".join(kp))
-        key = next((k for k in kp if "vocal" in k.lower() or "lead" in k.lower()), None) or next((k for k in kp if k != "rest"), None)
-        if key is not None:
-            cand = kp[key]  # the lead; whatever else is in the vocal is backing
-            lead_c = {"lead": cand, "back": vox - cand}  # raw split, sums to the vocal exactly
-            if rms_db(lead_c["back"]) > max(-50.0, rms_db(vox) - 22):
-                lead, back = lead_c["lead"], lead_c["back"]
-    log(f"lead {rms_db(lead):.1f} dB" + (f", backing {rms_db(back):.1f} dB" if back is not None else ", no separate backing"))
+    if quick:
+        log("quick split: one vocal row, no de-reverb, no lyrics")
+    else:
+        stage("Lead and backing vocals", 0.55)
+        if rms_db(vox) > -50:
+            free_models()
+            kp = retry_oom(engines.roformer_separate, KARAOKE, vox)
+            log("karaoke model stems: " + ", ".join(kp))
+            key = next((k for k in kp if "vocal" in k.lower() or "lead" in k.lower()), None) or next((k for k in kp if k != "rest"), None)
+            if key is not None:
+                cand = kp[key]  # the lead; whatever else is in the vocal is backing
+                lead_c = {"lead": cand, "back": vox - cand}  # raw split, sums to the vocal exactly
+                if rms_db(lead_c["back"]) > max(-50.0, rms_db(vox) - 22):
+                    lead, back = lead_c["lead"], lead_c["back"]
+        log(f"lead {rms_db(lead):.1f} dB" + (f", backing {rms_db(back):.1f} dB" if back is not None else ", no separate backing"))
 
     vroom = None
-    if settings.get("dereverb", True) and rms_db(lead) > -50:
+    if settings.get("dereverb", not quick) and rms_db(lead) > -50:
         stage("Taking the reverb off the lead vocal", 0.6)
         dry, vroom = retry_oom(engines.dereverb, lead)
         if rms_db(vroom) > -55:
@@ -244,31 +252,32 @@ def run_song(pdir: Path, mix: np.ndarray, settings: dict, log, stage) -> dict:
             vroom = None
 
     # ---- 5. lyrics
-    stage("Lyrics: timing every word", 0.65)
     lines, words, speakers = [], [], []
-    if rms_db(lead) > -50:
-        free_models()
-        d = retry_oom(dialogue.analyse, lead, log=log, language=settings.get("language"), threshold=0.99)
-        lines, words = d["lines"], d["words"]
-        junk = re.compile(r"subscribe|thanks? (you )?for watching|ghiền mì gõ|kênh|字幕|amara\.org|ご視聴|請不吝|點贊", re.I)
-        bad = [l for l in lines if junk.search(l["text"])]
-        if bad:
-            spans = [(l["t0"], l["t1"]) for l in bad]
-            lines = [l for l in lines if l not in bad]
-            words = [w for w in words if not any(a0 - 0.05 <= w.get("t0", -1) <= a1 + 0.05 for a0, a1 in spans)]
-            log(f"dropped {len(bad)} hallucinated lyric line(s): " + " | ".join(l["text"][:40] for l in bad))
-        ns = collapse_stutter(lines, words)
-        if ns:
-            log(f"{ns} held-note run(s) shortened in the lyrics")
-        turns = sorted(t for s in d["speakers"] for t in s.get("turns", []))
-        speakers = [{"id": "v1", "name": "LEAD VOCAL", "turns": turns, "f0": (d["speakers"][0].get("f0") if d["speakers"] else None)}]
-        for l in lines:
-            l["speaker"] = "v1"
-    log(f"{len(lines)} lyric lines, {len(words)} words")
+    if not quick:
+        stage("Lyrics: timing every word", 0.65)
+        if rms_db(lead) > -50:
+            free_models()
+            d = retry_oom(dialogue.analyse, lead, log=log, language=settings.get("language"), threshold=0.99)
+            lines, words = d["lines"], d["words"]
+            junk = re.compile(r"subscribe|thanks? (you )?for watching|ghiền mì gõ|kênh|字幕|amara\.org|ご視聴|請不吝|點贊", re.I)
+            bad = [l for l in lines if junk.search(l["text"])]
+            if bad:
+                spans = [(l["t0"], l["t1"]) for l in bad]
+                lines = [l for l in lines if l not in bad]
+                words = [w for w in words if not any(a0 - 0.05 <= w.get("t0", -1) <= a1 + 0.05 for a0, a1 in spans)]
+                log(f"dropped {len(bad)} hallucinated lyric line(s): " + " | ".join(l["text"][:40] for l in bad))
+            ns = collapse_stutter(lines, words)
+            if ns:
+                log(f"{ns} held-note run(s) shortened in the lyrics")
+            turns = sorted(t for s in d["speakers"] for t in s.get("turns", []))
+            speakers = [{"id": "v1", "name": "LEAD VOCAL", "turns": turns, "f0": (d["speakers"][0].get("f0") if d["speakers"] else None)}]
+            for l in lines:
+                l["speaker"] = "v1"
+        log(f"{len(lines)} lyric lines, {len(words)} words")
 
     # ---- rows
     stage("Building the rows", 0.8)
-    add_row("vocals", "v_lead", "LEAD VOCAL", lead, [l["id"] for l in lines], kind="vocal", speaker="v1", stem="lead-vocal")
+    add_row("vocals", "v_lead", "VOCALS" if quick else "LEAD VOCAL", lead, [l["id"] for l in lines], kind="vocal", speaker="v1", stem="lead-vocal")
     if back is not None:
         add_row("vocals", "v_back", "BACKING VOCALS", back, kind="vocal", stem="back-vocal")
     if vroom is not None:

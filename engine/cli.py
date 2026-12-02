@@ -1,4 +1,4 @@
-"""Headless split:  .venv\\Scripts\\python cli.py [--mode auto|film|song] <file> [more files]  -> projects/<id>/  (same as dropping it on the bench)."""
+"""Headless split:  .venv\\Scripts\\python cli.py [--mode auto|film|song] [--quick] <file> [more files]  -> projects/<id>/  (same as dropping it on the bench)."""
 import os
 import shutil
 import sys
@@ -16,6 +16,8 @@ if __name__ == "__main__":
     lib = Library(ROOT / "library")
     args = sys.argv[1:]
     mode = "auto"
+    quick = "--quick" in args  # songs: stems only (one vocal row, no de-reverb, no lyrics)
+    args = [a for a in args if a != "--quick"]
     if "--mode" in args:
         i = args.index("--mode")
         mode = args[i + 1]
@@ -28,7 +30,7 @@ if __name__ == "__main__":
         shutil.copy2(src, pdir / f"source{src.suffix.lower()}")
         pipeline.save(pdir, {"id": pid, "name": src.name, "source": f"source{src.suffix.lower()}", "created": time.time(),
                              "status": "queued", "stage": "Waiting", "progress": 0, "rows": [], "events": [], "lines": [], "speakers": []})
-        p = pipeline.run(pdir, lib, {"mode": mode})
+        p = pipeline.run(pdir, lib, {"mode": mode, "quick": quick})
         print(f"\n{p['status'].upper()}  {pid}  {p.get('timing')}")
         for r in p.get("rows", []):
             print(f"  {r['group']:9s} {r['name']:44s} {r['level']:6.1f} dB  {len(r['items'])} items")

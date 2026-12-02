@@ -150,7 +150,7 @@ function padsUI() {
   }
   $("#padInfo").textContent = V3.pads ? `${(+V3.pads.bpm).toFixed(1).replace(/\.0$/, "")} BPM · ${V3.pads.key || ""} · keys 1–4 Q–R A–F Z–V` : "";
 }
-const PAD_SHORT = { "HAND CLAPS": "CLAPS", "HI-HAT": "HATS", "OTHER DRUMS": "PERC", "VOCAL CHOP": "CHOP", "INSTRUMENTAL": "INST", "BACKING VOCALS": "BVOX", "LEAD VOCAL": "LEAD" };
+const PAD_SHORT = { "HAND CLAPS": "CLAPS", "HI-HAT": "HATS", "OTHER DRUMS": "PERC", "VOCAL CHOP": "CHOP", "INSTRUMENTAL": "INST", "BACKING VOCALS": "BVOX", "LEAD VOCAL": "LEAD", "VOCALS": "VOX" };
 function padShort(n) { n = n.replace(/ LOOP$/, "").replace("OTHER · SOUNDS LIKE ", "").replace(" · CYMBALS", ""); return PAD_SHORT[n] || n.replace("INSTRUMENTAL", "INST").replace("BREAKDOWN", "BRKDN").replace("CHORUS", "CHORUS"); }
 function padLed(slot, on) { const b = document.querySelector(`.pad[data-slot="${slot}"]`); if (b) b.classList.toggle("on", on); }
 async function padBuf(q) {

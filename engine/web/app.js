@@ -92,6 +92,15 @@ for (const b of document.querySelectorAll("#modeKeys button")) b.addEventListene
   MODE = b.dataset.mode;
   for (const o of document.querySelectorAll("#modeKeys button")) o.setAttribute("aria-pressed", String(o === b));
 });
+let QUICK = false;
+try { QUICK = localStorage.getItem("dekupaj.quick") === "1"; } catch { /* private mode */ }
+function showDepth() { for (const o of document.querySelectorAll("#depthKeys button")) o.setAttribute("aria-pressed", String((o.dataset.quick === "1") === QUICK)); }
+for (const b of document.querySelectorAll("#depthKeys button")) b.addEventListener("click", () => {
+  QUICK = b.dataset.quick === "1";
+  try { localStorage.setItem("dekupaj.quick", QUICK ? "1" : "0"); } catch { /* private mode */ }
+  showDepth();
+});
+showDepth();
 function upload(file) {
   const fd = new FormData(); fd.append("file", file);
   const x = new XMLHttpRequest();
@@ -101,7 +110,7 @@ function upload(file) {
   x.upload.onprogress = (e) => { if (e.lengthComputable) li.querySelector(".bar i").style.width = `${(100 * e.loaded) / e.total}%`; };
   x.onload = () => showProjects();
   x.onerror = () => { li.querySelector(".meta").textContent = "Upload failed"; };
-  x.open("POST", `/api/projects?mode=${MODE}`); x.send(fd);
+  x.open("POST", `/api/projects?mode=${MODE}&quick=${QUICK ? 1 : 0}`); x.send(fd);
 }
 const drop = $("#drop");
 $("#pick").addEventListener("click", () => $("#file").click());

@@ -34,10 +34,11 @@ def list_projects() -> list:
 
 
 @mcp.tool()
-def split_file(path: str, wait: bool = True) -> dict:
+def split_file(path: str, wait: bool = True, quick: bool = False) -> dict:
     """Split a film or audio file on this machine into music, dialogue and effects, then instruments, speakers and named sounds.
+    quick=True (songs): stems only, one vocal row, no vocal de-reverb, no lyrics; about 40 % faster.
     With wait=True, returns the summary when done (a 75 s clip takes about 30 s on the RTX 5090)."""
-    pid = _call("/api/projects/from-path", {"path": path})["id"]
+    pid = _call("/api/projects/from-path", {"path": path, "settings": {"quick": quick}})["id"]
     if not wait:
         return {"id": pid, "status": "queued"}
     while True:

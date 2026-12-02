@@ -39,7 +39,7 @@ function libRow(p, n) {
     h("div", { class: "pmain" },
       p.status === "ready" ? h("a", { href: `#/p/${p.id}` }, p.name) : h("b", {}, p.name),
       h("div", { class: "meta" }, libSpec(p))),
-    h("span", { class: `ptag t-${kind}` }, kind),
+    h("span", { class: `ptag t-${kind}` }, kind === "song" && p.quick ? "song · quick" : kind),
     libWave(p),
     h("div", { class: "acts" },
       kind === "busy" ? h("button", { class: "key", onclick: () => act(p.id, "cancel") }, h("span", {}, "cancel")) : null,

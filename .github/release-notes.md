@@ -15,9 +15,13 @@ and speeds up separation on Apple Silicon:
   compute). After the first minute this can change a stem compared with 3.3.2: the model's output depends on where
   its windows fall. NVIDIA keeps the pieces for now (`DEKUPAJ_PIECES=0` / `1` forces either).
 - The Apple GPU is used from macOS 15; on macOS 13 and 14 DEKUPAJ runs on the processor (torch's Metal code fails there).
+- New **quick** key next to *auto · film · song*: a song is split into stems only (one vocal row, no vocal de-reverb, no
+  lyrics). About 40 % faster; every stem it makes is the same as in a full split. Remembered between sessions;
+  `cli.py --quick` and the MCP tool's `quick=True` do the same.
 - Long passes show their progress (*Lifting the vocals · 12/81*), and *cancel* stops a job within seconds instead of at
   the next step. A cancelled job is shown as cancelled, not failed.
 - After setup the engine works offline and its log no longer fills with progress bars.
+- The same file now gives the same drum rows every time (the drum splitter used a random time shift on each run).
 
 Updating from 3.3.x: install over it. Setup runs again, swaps PyTorch on a Mac (about 300 MB), keeps your models.
 

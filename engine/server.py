@@ -123,14 +123,14 @@ def list_projects():
             out.append({k: p.get(k) for k in ("id", "name", "created", "duration", "status", "stage", "progress", "error", "has_video", "elapsed")}
                        | {"counts": {"rows": len(p.get("rows", [])), "effects": len([e for e in p.get("events", []) if e.get("group") != "dialogue"]),
                                      "lines": len(p.get("lines", [])), "voices": len(p.get("speakers", []))}}
-                       | {"mode": p.get("mode") or "film", "peaks": _peaks_thumb(p)})
+                       | {"mode": p.get("mode") or "film", "quick": bool((p.get("settings") or {}).get("quick")), "peaks": _peaks_thumb(p)})
     return out
 
 
 @app.post("/api/projects")
-async def upload(file: UploadFile = File(...), mode: str = "auto"):
+async def upload(file: UploadFile = File(...), mode: str = "auto", quick: int = 0):
     ext = Path(file.filename or "input").suffix.lower() or ".bin"
-    pid, pdir = _new_project(file.filename or "untitled", ext, {"mode": mode if mode in ("auto", "film", "song") else "auto"})
+    pid, pdir = _new_project(file.filename or "untitled", ext, {"mode": mode if mode in ("auto", "film", "song") else "auto", "quick": bool(quick)})
     with (pdir / f"source{ext}").open("wb") as f:
         shutil.copyfileobj(file.file, f, length=8 << 20)
     jobs.put(pid)

@@ -593,10 +593,20 @@ def drumsep(x: np.ndarray) -> dict[str, np.ndarray] | None:
         return None
     from demucs.apply import apply_model
 
+    import random
+
     m = drumsep_model()
-    with torch.inference_mode():
-        y = apply_model(m, torch.from_numpy(np.ascontiguousarray(x)).float()[None], device=DEV, shifts=1, split=True,
-                        overlap=0.25, progress=False)[0].cpu().numpy()
+    # shifts=1 makes Demucs pick a random time offset, so the same file gave different drum rows on every run (kick,
+    # toms, other drums 2-7 dB apart on a 7 min song). A fixed seed for this call only keeps the shift and makes a
+    # split repeatable; the rest of the program's random state is put back afterwards.
+    state = random.getstate()
+    random.seed(1234)
+    try:
+        with torch.inference_mode():
+            y = apply_model(m, torch.from_numpy(np.ascontiguousarray(x)).float()[None], device=DEV, shifts=1, split=True,
+                            overlap=0.25, progress=False)[0].cpu().numpy()
+    finally:
+        random.setstate(state)
     est = {DRUMSEP_NAMES.get(name, name): _fit(y[i], x.shape[1]).astype(np.float32) for i, name in enumerate(m.sources)}
     return wiener(x, est)
 
