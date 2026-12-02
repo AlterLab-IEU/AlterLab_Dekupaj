@@ -253,6 +253,12 @@ def split_three(mix: np.ndarray, mode: str = "tta+residual", w: float = 0.75) ->
 # ---------------------------------------------------------------- BS-RoFormer (vocals, 53 instruments)
 @lru_cache(None)
 def roformer(slug: str):
+    cfg, model = _load_roformer(slug)
+    return cfg, model.to(DEV).eval()
+
+
+def _load_roformer(slug: str):
+    """Config and model, on the processor."""
     import bs_roformer as br
     from bs_roformer.inference import SafeLoaderWithTuple
     from bs_roformer.utils import get_model_from_config, load_checkpoint_state
@@ -271,7 +277,35 @@ def roformer(slug: str):
     except TypeError:
         model = get_model_from_config("bs_roformer", cfg)
     model.load_state_dict(load_checkpoint_state(str(ckpt), map_location=torch.device("cpu")))
-    return cfg, model.to(DEV).eval()
+    return cfg, model.eval()
+
+
+def _mlx_wanted() -> bool:
+    """Run the BS-RoFormers with MLX: on the Apple GPU, when mlx is installed (setup adds it on macOS 15+).
+    DEKUPAJ_BACKEND=torch / mlx forces either. Measured on an M3 Max against torch 2.15 fp16: vocals 1.40x, SW 1.71x,
+    53 stems 1.32x, lead/backing 1.87x, de-reverb 1.88x; float32 runs of both agree at 54-92 dB (the lead/backing model
+    is the least stable of the five: dither at -140 dBFS moves torch's own output by 7-23 dB)."""
+    want = os.environ.get("DEKUPAJ_BACKEND", "").strip().lower()
+    if want == "torch" or (want != "mlx" and DEV != "mps"):
+        return False
+    try:
+        from . import mlx_roformer
+
+        return mlx_roformer.available()
+    except Exception:  # noqa: BLE001 - mlx not installed: torch it is
+        return False
+
+
+@lru_cache(None)
+def _mlx(slug: str):
+    """(cfg, MLX network) for a slug, or (cfg, None) when the checkpoint is a variant the MLX port does not cover.
+    The torch weights are read once on the processor and dropped after conversion."""
+    from . import mlx_roformer
+
+    cfg, model = _load_roformer(slug)
+    net = mlx_roformer.MLXRoformer(model, group=GROUP) if mlx_roformer.supports(model) else None
+    del model
+    return cfg, net
 
 
 class _FullLength(torch.nn.Module):
@@ -449,13 +483,16 @@ def roformer_separate(slug: str, x: np.ndarray, piece_s: float = 60.0, fade_s: f
     Out of GPU memory -> half the model chunk (and half the piece), then a quarter."""
     from .gpu import is_oom
 
+    use_mlx = _mlx_wanted() and _mlx(slug)[1] is not None
     while True:
         k = _SHRINK.get(slug, 1)
-        cfg, _ = roformer(slug)
+        cfg = _mlx(slug)[0] if use_mlx else roformer(slug)[0]
         obj, attr = _chunk_attr(cfg)
         base = _BASE.setdefault(slug, int(getattr(obj, attr, 588800)))
         try:
             setattr(obj, attr, int(base // k))
+            if use_mlx:
+                return _roformer_once_mlx(slug, x)
             return _roformer_split(slug, x, piece_s / k, fade_s) if _pieces() else _roformer_once(slug, x)
         except Exception as e:  # noqa: BLE001
             if not is_oom(e) or k >= 4:
@@ -521,6 +558,26 @@ def _roformer_split(slug: str, x: np.ndarray, piece_s: float = 60.0, fade_s: flo
         TICK = outer
     weight[weight < 1e-6] = 1.0
     return {key: v / weight for key, v in out.items()}
+
+
+def _roformer_once_mlx(slug: str, x: np.ndarray) -> dict[str, np.ndarray]:
+    """_roformer_once with the network on MLX (same chunk loop, see mlx_roformer.demix)."""
+    from . import mlx_roformer
+
+    cfg, net = _mlx(slug)
+    msr = int(getattr(cfg.audio, "sample_rate", SR))
+    n = x.shape[1]
+    y = resample(x, msr) if msr != SR else x
+    obj, attr = _chunk_attr(cfg)
+    est = mlx_roformer.demix(cfg, net, y, int(getattr(obj, attr)), int(cfg.inference.num_overlap), tick=TICK)
+    target = getattr(cfg.training, "target_instrument", None)
+    names = [target] if target else list(cfg.training.instruments)
+    out = {}
+    for k, v in zip(names, est):
+        out[k] = _fit(resample(v, SR, msr) if msr != SR else v, n)
+    if target and target in out:
+        out["rest"] = x - out[target]
+    return out
 
 
 def _roformer_once(slug: str, x: np.ndarray) -> dict[str, np.ndarray]:

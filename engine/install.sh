@@ -9,6 +9,9 @@ PY=.venv/bin/python
 if [[ "$(uname)" == "Darwin" ]]; then
   if (( $(sw_vers -productVersion | cut -d. -f1) >= 14 )); then        # 2.15: much faster Metal, needs macOS 14
     uv pip install --python $PY torch==2.15.0 torchaudio==2.11.1 torchvision==0.29.2
+    if (( $(sw_vers -productVersion | cut -d. -f1) >= 15 )); then        # Apple GPU: the BS-RoFormers run on MLX
+      uv pip install --python $PY mlx==0.32.5
+    fi
   else
     uv pip install --python $PY torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0
   fi

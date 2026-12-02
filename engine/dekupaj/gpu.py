@@ -44,6 +44,14 @@ def cap() -> None:
             torch.mps.set_per_process_memory_fraction(min(1.0, GB / total))
     except (AssertionError, RuntimeError):  # GPU hidden (CUDA_VISIBLE_DEVICES='') or not usable: nothing to cap
         pass
+    if sys.platform == "darwin":  # MLX (the BS-RoFormers on a Mac) keeps its own pool: same cap, and a small idle cache
+        try:
+            import mlx.core as mx
+
+            (getattr(mx, "set_memory_limit", None) or mx.metal.set_memory_limit)(int(GB * 2 ** 30))
+            (getattr(mx, "set_cache_limit", None) or mx.metal.set_cache_limit)(2 * 2 ** 30)
+        except Exception:  # noqa: BLE001 - no mlx: nothing to cap
+            pass
     _capped = True
 
 
@@ -65,6 +73,8 @@ def empty_cache() -> None:
         torch.cuda.empty_cache()
     elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
         torch.mps.empty_cache()
+    if "dekupaj.mlx_roformer" in sys.modules:
+        sys.modules["dekupaj.mlx_roformer"].clear_cache()
 
 
 def free_models() -> None:
@@ -76,18 +86,15 @@ def free_models() -> None:
             if callable(obj) and hasattr(obj, "cache_clear") and getattr(obj, "__module__", "").startswith("dekupaj"):
                 obj.cache_clear()
     gc.collect()
-    import torch
-
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-    elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
-        torch.mps.empty_cache()
+    empty_cache()
 
 
 def is_oom(e: BaseException) -> bool:
     import torch
 
-    return isinstance(e, torch.cuda.OutOfMemoryError) or "out of memory" in str(e).lower()
+    msg = str(e).lower()
+    return (isinstance(e, torch.cuda.OutOfMemoryError) or "out of memory" in msg or "insufficient memory" in msg
+            or "maximum allowed buffer size" in msg)
 
 
 def retry_oom(fn, *a, **kw):

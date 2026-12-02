@@ -34,4 +34,5 @@ below are non-commercial, research-only, or have no stated licence.
 | Basic Pitch (Spotify) | MIDI | pypi basic-pitch | Apache-2.0 |
 
 Also used: Signalsmith Stretch (MIT) for practice speed and key, the UCS v8.2.1 sound category list (free to use),
-static ffmpeg builds (GPL) fetched by `static-ffmpeg`, and `uv` (MIT / Apache-2.0) to install Python.
+static ffmpeg builds (GPL) fetched by `static-ffmpeg`, `uv` (MIT / Apache-2.0) to install Python, and on macOS 15+
+Apple's MLX (MIT), which runs the BS-RoFormer checkpoints above with their own weights (no extra download of models).

@@ -21,9 +21,9 @@ The installers are small. On first launch DEKUPAJ installs its own Python and Py
 
 - **Windows:** an NVIDIA GPU is strongly recommended (8 GB VRAM or more; tested on an RTX 5090). Without one DEKUPAJ runs on the CPU, slowly.
   The installer is not code-signed: if SmartScreen appears, choose *More info → Run anyway*.
-- **macOS:** Apple Silicon, 16 GB memory minimum, 32 GB comfortable. Separation runs on the Apple GPU from macOS 15
-  (on macOS 13 and 14 on the processor, slower). On an M3 Max (36 GB) a 7-minute song, every step from vocals to lyrics
-  and key, takes about 23 minutes. The app is not notarised: the first time, right-click the app →
+- **macOS:** Apple Silicon, 16 GB memory minimum, 32 GB comfortable. Separation runs on the Apple GPU from macOS 15,
+  through Apple's MLX (on macOS 13 and 14 on the processor, slower). On an M3 Max (36 GB) a 7-minute song, every step
+  from vocals to lyrics and key, takes about 12 minutes; a quick split (stems only) about 7. The app is not notarised: the first time, right-click the app →
   *Open* (macOS 15: *System Settings → Privacy & Security → Open Anyway*). If macOS says the app is damaged, run
   `xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app`.
 

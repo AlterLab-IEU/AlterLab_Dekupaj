@@ -33,6 +33,7 @@ function macMajor() {
 // memory for the RoFormer separators. Elsewhere 2.11 stays until 2.15 has been timed on NVIDIA.
 const TORCH_MAC = ["torch==2.15.0", "torchaudio==2.11.1", "torchvision==0.29.2"];
 const TORCH = ["torch==2.11.0", "torchaudio==2.11.0", "torchvision==0.26.0"];
+const MLX = "mlx==0.32.5";
 
 function freeGB(dir) {
   try { fs.mkdirSync(dir, { recursive: true }); const s = fs.statfsSync(dir); return (s.bavail * s.bsize) / 2 ** 30; } catch { return null; }
@@ -114,7 +115,8 @@ class Engine {
   steps({ models = true, midi = true } = {}) {
     const torchIdx = this.gpu === "nvidia" ? ["--index-url", "https://download.pytorch.org/whl/cu128"]
       : WIN || process.platform === "linux" ? ["--index-url", "https://download.pytorch.org/whl/cpu"] : [];
-    const torchPkgs = MAC && this.mac >= 14 ? TORCH_MAC : TORCH;
+    // macOS 15+ (Apple GPU): MLX runs the BS-RoFormer separators, 1.3-1.9x faster than torch on Metal.
+    const torchPkgs = MAC && this.mac >= 14 ? [...TORCH_MAC, ...(this.mac >= 15 ? [MLX] : [])] : TORCH;
     const S = [
       { id: "engine", label: "copy the engine", gb: 0, fn: () => this.copyEngine() },
       { id: "python", label: "python 3.12", gb: 0.1, fn: () => this.run(this.uv, ["venv", "--allow-existing", "--python", "3.12", ".venv"]) },
@@ -223,8 +225,8 @@ class Engine {
   }
 
   check() {
-    return this.run(this.py, ["-c", "from dekupaj.audio_io import DEV, FFMPEG, FFPROBE; from dekupaj.gpu import GB; import subprocess; "
-      + "subprocess.run([FFPROBE, '-version'], check=True, capture_output=True); print('DEKUPAJ ready on', DEV, '| memory cap', GB, 'GB')"]);
+    return this.run(this.py, ["-c", "from dekupaj.audio_io import DEV, FFMPEG, FFPROBE; from dekupaj.gpu import GB; from dekupaj.engines import _mlx_wanted; import subprocess; "
+      + "subprocess.run([FFPROBE, '-version'], check=True, capture_output=True); print('DEKUPAJ ready on', DEV, '| memory cap', GB, 'GB | separators on', 'mlx' if _mlx_wanted() else 'torch')"]);
   }
 
   static portFree(port) {

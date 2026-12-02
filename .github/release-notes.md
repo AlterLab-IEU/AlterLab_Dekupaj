@@ -1,12 +1,17 @@
-DEKUPAJ 3.3.3 - Mac: songs finish, separation about twice as fast.
+DEKUPAJ 3.3.3 - Mac: songs finish, and a 7-minute song splits in 12 minutes.
 
 **Windows 10/11 x64**  `DEKUPAJ-Setup-win-x64.exe` · **macOS 13+, Apple Silicon**  `DEKUPAJ-mac-arm64.dmg`
 
 On a Mac, a song could stop at *Drums, bass, guitar, piano, other* or at *Lyrics* with "out of memory". 3.3.3 fixes that
 and speeds up separation on Apple Silicon:
 
-- PyTorch 2.15 on macOS 14 and later (2.11 on macOS 13). On an M3 Max its Metal kernels run the separators 1.5-2x faster
-  with about a third of the memory, with the same output.
+- On macOS 15 and later the five separation models (vocals; drums, bass, guitar, piano, other; 53 instruments; lead and
+  backing; vocal de-reverb) run on Apple's MLX instead of PyTorch: the same network with the same weights. On an M3 Max
+  a 7-minute song takes 12.0 minutes for a full split (22.9 with PyTorch 2.15) and 6.6 minutes for a quick split
+  (10.8). In half precision its stems stay closer to a full-precision run than PyTorch's half precision did, and the
+  53-instrument model peaks at about 4 GB of GPU memory instead of 12. `DEKUPAJ_BACKEND=torch` switches back.
+- PyTorch 2.15 on macOS 14 and later (2.11 on macOS 13) for the rest of the pipeline. On an M3 Max its Metal kernels
+  run 1.5-2x faster than 2.11 with about a third of the memory.
 - The 53-instrument model builds its masks a few instruments at a time, so it now fits a Mac's share of memory at the
   chunk size it was trained on (the same result, bit for bit).
 - Separation and lyrics run in half precision on the Apple GPU, as they already did on NVIDIA.
@@ -16,14 +21,15 @@ and speeds up separation on Apple Silicon:
   its windows fall. NVIDIA keeps the pieces for now (`DEKUPAJ_PIECES=0` / `1` forces either).
 - The Apple GPU is used from macOS 15; on macOS 13 and 14 DEKUPAJ runs on the processor (torch's Metal code fails there).
 - New **quick** key next to *auto · film · song*: a song is split into stems only (one vocal row, no vocal de-reverb, no
-  lyrics). About 40 % faster; every stem it makes is the same as in a full split. Remembered between sessions;
+  lyrics), in a little over half the time; every stem it makes is the same as in a full split. Remembered between sessions;
   `cli.py --quick` and the MCP tool's `quick=True` do the same.
 - Long passes show their progress (*Lifting the vocals · 12/81*), and *cancel* stops a job within seconds instead of at
   the next step. A cancelled job is shown as cancelled, not failed.
 - After setup the engine works offline and its log no longer fills with progress bars.
 - The same file now gives the same drum rows every time (the drum splitter used a random time shift on each run).
 
-Updating from 3.3.x: install over it. Setup runs again, swaps PyTorch on a Mac (about 300 MB), keeps your models.
+Updating from 3.3.x: install over it. Setup runs again, swaps PyTorch on a Mac (about 300 MB) and adds MLX on macOS 15+
+(about 250 MB installed), keeps your models.
 
 The installers are small: on first launch DEKUPAJ installs its own Python and PyTorch and downloads about 14 GB of models
 (28 GB free during setup, about 20 GB once installed) into a folder you choose. Free for non-commercial use; see `MODELS.md` for each model's licence.
