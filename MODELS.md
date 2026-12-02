@@ -1,7 +1,8 @@
 # Models DEKUPAJ downloads, and their licences
 
-DEKUPAJ does not ship model weights. On first run it downloads each one from its publisher (Hugging Face, Zenodo, GitHub),
-into your own data folder. Downloads resume if setup is interrupted. One file, the MVSep mega 53 stems checkpoint, is
+The standard installers do not ship model weights. On first run DEKUPAJ downloads each one from its publisher (Hugging
+Face, Zenodo, GitHub), into your own data folder. The full macOS installer (see README) carries the same files, unchanged,
+taken from an install made that way. Downloads resume if setup is interrupted. One file, the MVSep mega 53 stems checkpoint, is
 fetched first from a byte-identical copy on Hugging Face's CDN, because the publisher's GitHub release is very slow for
 many users; it is accepted only if its SHA-256 matches the hash recorded for the publisher's file, and otherwise comes
 from the publisher. Each model keeps its own licence. **Use DEKUPAJ for non-commercial work only**: several models

@@ -7,6 +7,8 @@ const { Engine, defaultDataDir, freeGB } = require("./setup-core");
 const RES = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..", "..");
 const ENGINE_SRC = app.isPackaged ? path.join(RES, "engine") : path.join(RES, "engine");
 const BIN_SRC = app.isPackaged ? path.join(RES, "bin") : path.join(__dirname, "..", "resources", "bin");
+// full installer only: everything setup would download (see setup-core.js readPack)
+const PACK = app.isPackaged ? path.join(RES, "offline") : path.join(__dirname, "..", "resources", "offline");
 const CFG = path.join(app.getPath("userData"), "config.json");
 const NEED_GB = 28;
 
@@ -20,7 +22,7 @@ function saveCfg(c) { fs.mkdirSync(path.dirname(CFG), { recursive: true }); fs.w
 function makeEngine(dataDir) {
   engine?.stop();
   engine = new Engine({
-    dataDir, engineSrc: ENGINE_SRC, binSrc: BIN_SRC,
+    dataDir, engineSrc: ENGINE_SRC, binSrc: BIN_SRC, packDir: PACK,
     log: (line) => win?.webContents.send("setup:log", line),
     progress: (p) => win?.webContents.send("setup:progress", p),
   });
@@ -51,10 +53,20 @@ function createWindow() {
   else win.loadFile(path.join(__dirname, "setup.html"));
 }
 
+// Space for setup. From the full installer the files are cloned out of the app, which costs no space when the data
+// folder is on the app's volume; then only the Python environments (~3 GB) and room to work are needed.
+function needGB(dir) {
+  if (!engine.pack) return { need: NEED_GB, min: 22 };
+  let same = false;
+  try { fs.mkdirSync(dir, { recursive: true }); same = fs.statSync(dir).dev === fs.statSync(RES).dev; } catch { /* unknown: assume copies */ }
+  return same ? { need: 8, min: 6 } : { need: 24, min: 20 };
+}
+
 ipcMain.handle("setup:info", () => {
   const c = cfg();
   const dir = engine.data;
-  return { version: engine.version, dataDir: dir, freeGB: freeGB(dir), needGB: NEED_GB, gpu: engine.gpu, platform: process.platform,
+  const g = needGB(dir);
+  return { version: engine.version, dataDir: dir, freeGB: freeGB(dir), needGB: g.need, minGB: g.min, pack: !!engine.pack, gpu: engine.gpu, platform: process.platform,
     arch: process.arch, accepted: !!c.accepted, ready: engine.ready(), models: fs.readFileSync(path.join(app.isPackaged ? RES : path.join(RES), "MODELS.md"), "utf8") };
 });
 ipcMain.handle("setup:folder", async () => {
@@ -64,7 +76,8 @@ ipcMain.handle("setup:folder", async () => {
   const dir = path.join(r.filePaths[0], "DEKUPAJ");
   saveCfg({ ...cfg(), dataDir: dir });
   makeEngine(dir);
-  return { dataDir: dir, freeGB: freeGB(dir) };
+  const g = needGB(dir);
+  return { dataDir: dir, freeGB: freeGB(dir), needGB: g.need, minGB: g.min };
 });
 ipcMain.handle("setup:run", async (_e, { accepted }) => {
   if (busy) return;

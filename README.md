@@ -50,6 +50,24 @@ cd engine
 ```
 Needs `uv` and `ffmpeg` on PATH. The desktop app (`desktop/`, Electron) does the same steps by itself.
 
+## Full macOS installer (no downloads)
+
+`DEKUPAJ-full-mac-arm64.dmg` (about 14 GB) carries everything first-run setup would otherwise download: Python, every
+library as a wheel, ffmpeg, the models and the Hugging Face cache. Setup installs from it without the network in under a
+minute. When the data folder is on the same disk as the app, the models are APFS clones of the app's copy and take no
+extra space (about 1 GB in all for the Python environments). Anything missing from the pack is still downloaded. The
+bundled libraries need macOS 14 or later; on macOS 13 setup installs them online and still takes the models from the DMG.
+
+Build it on an Apple Silicon Mac with a finished DEKUPAJ install, which the pack is taken from:
+```bash
+cd desktop
+uv venv --seed --python 3.12 /tmp/dkpip                 # any Python with pip
+/tmp/dkpip/bin/python scripts/make_offline_pack.py      # -> resources/offline (~15 GB), proven by an offline install
+npm ci --include=dev && npm run dist:full               # -> dist/DEKUPAJ-full-mac-arm64.dmg
+```
+It is larger than a GitHub release allows (2 GB per file), and it redistributes the model weights and static ffmpeg
+builds: check MODELS.md before sharing it.
+
 ## Layout
 
 - `engine/` — the Python engine (FastAPI server, separation pipeline) and the bench web UI

@@ -1,6 +1,7 @@
 node_modules/
 desktop/dist/
 desktop/resources/bin/
+desktop/resources/offline/
 desktop/build/license.txt
 desktop/smoke.log
 __pycache__/

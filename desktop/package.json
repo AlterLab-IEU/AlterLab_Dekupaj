@@ -12,7 +12,8 @@
     "start": "electron .",
     "fetch-uv": "node scripts/fetch-uv.js",
     "dist": "node scripts/fetch-uv.js && electron-builder --publish never",
-    "smoke": "node scripts/ci-smoke.js"
+    "smoke": "node scripts/ci-smoke.js",
+    "dist:full": "DEKUPAJ_FULL=1 npm run dist -- --mac -c.mac.artifactName=DEKUPAJ-full-mac-arm64.dmg -c.dmg.format=ULFO"
   },
   "devDependencies": {
     "electron": "45.5.0",

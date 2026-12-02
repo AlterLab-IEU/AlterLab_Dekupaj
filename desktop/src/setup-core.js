@@ -35,12 +35,24 @@ const TORCH_MAC = ["torch==2.15.0", "torchaudio==2.11.1", "torchvision==0.29.2"]
 const TORCH = ["torch==2.11.0", "torchaudio==2.11.0", "torchvision==0.26.0"];
 const MLX = "mlx==0.32.5";
 
+// The full installer (npm run dist:full) carries everything setup would otherwise download, in resources/offline
+// (built by scripts/make_offline_pack.py from a finished install): uv-managed Python, a wheel for every library,
+// ffmpeg, the models and the Hugging Face cache, laid out under data/ as in the data folder. Setup installs the
+// libraries with uv --offline from those wheels and clones the files into the data folder (an APFS clone costs no
+// space when the app and the data folder share a volume). Whatever the pack lacks is still downloaded.
+function readPack(dir) {
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+    return m.platform === `${process.platform}-${process.arch}` ? { dir, ...m } : null;
+  } catch { return null; }
+}
+
 function freeGB(dir) {
   try { fs.mkdirSync(dir, { recursive: true }); const s = fs.statfsSync(dir); return (s.bavail * s.bsize) / 2 ** 30; } catch { return null; }
 }
 
 class Engine {
-  constructor({ dataDir, engineSrc, binSrc, log = console.log, progress = () => {} }) {
+  constructor({ dataDir, engineSrc, binSrc, packDir = null, log = console.log, progress = () => {} }) {
     this.data = dataDir;
     this.engineSrc = engineSrc;
     this.binSrc = binSrc;
@@ -56,6 +68,57 @@ class Engine {
     this.version = fs.readFileSync(path.join(engineSrc, "VERSION"), "utf8").trim();
     this.mac = macMajor();
     this.gpu = hasNvidia() ? "nvidia" : MAC && this.mac >= 15 ? "apple" : "cpu";
+    this.pack = packDir ? readPack(packDir) : null;
+    // the wheels are built for one OS range (torch 2.15 needs macOS 14); models and tools fit every version
+    this.packLibs = !!(this.pack && this.pack.libs && (!MAC || this.mac >= this.pack.libs.minMac));
+    this.offline = this.packLibs ? ["--offline", "--no-index", "--find-links", path.join(this.pack.dir, "wheels")] : [];
+  }
+
+  // Merge pack/data/<rel> into the data folder: missing files and files of another size are cloned (macOS cp -c, which
+  // copies when the volumes differ), symlinks are recreated, quarantine flags cleared. Returns the files still missing.
+  async unpack(rels, what) {
+    const root = path.join(this.pack.dir, "data");
+    const todo = [];
+    let total = 0;
+    const walk = (rel) => {
+      const src = path.join(root, rel), st = fs.lstatSync(src, { throwIfNoEntry: false });
+      if (!st) return;
+      const dst = path.join(this.data, rel);
+      if (st.isDirectory()) { fs.mkdirSync(dst, { recursive: true }); for (const f of fs.readdirSync(src)) walk(path.join(rel, f)); return; }
+      if (st.isSymbolicLink()) {
+        const to = fs.readlinkSync(src);
+        let cur = null;
+        try { cur = fs.readlinkSync(dst); } catch { /* none, or not a link */ }
+        if (cur !== to) { fs.rmSync(dst, { recursive: true, force: true }); fs.symlinkSync(to, dst); }
+        return;
+      }
+      const d = fs.lstatSync(dst, { throwIfNoEntry: false });
+      if (!d || !d.isFile() || d.size !== st.size) { todo.push([src, dst, st]); total += st.size; }
+    };
+    for (const r of rels) walk(r);
+    let done = 0, last = 0;
+    for (const [src, dst, st] of todo) {
+      const tmp = dst + ".unpacking";
+      fs.rmSync(tmp, { force: true });
+      if (MAC && st.size > 2 ** 20) {
+        const r = await new Promise((res) => spawn("/bin/cp", ["-c", src, tmp], { windowsHide: true }).on("close", res).on("error", () => res(1)));
+        if (r !== 0) throw new Error(`could not copy ${src}`);
+      } else await fs.promises.copyFile(src, tmp);
+      fs.chmodSync(tmp, st.mode & 0o777);
+      fs.rmSync(dst, { recursive: true, force: true });
+      fs.renameSync(tmp, dst);
+      done += st.size;
+      if (Date.now() - last > 400) {
+        last = Date.now();
+        this.progress({ id: this.cur, sub: `${what} from the installer · ${(done / 2 ** 30).toFixed(1)} of ${(total / 2 ** 30).toFixed(1)} GB` });
+      }
+    }
+    if (MAC) for (const r of rels) if (fs.existsSync(path.join(this.data, r))) spawnSync("xattr", ["-cr", path.join(this.data, r)]);
+    // the manifest lists every regular file of the pack with its size
+    const missing = (this.pack.files || []).filter(([f, n]) => rels.some((r) => f.startsWith(r + "/"))
+      && fs.statSync(path.join(this.data, f), { throwIfNoEntry: false })?.size !== n);
+    this.write(`unpacked ${rels.join(", ")}: ${todo.length} files, ${(total / 2 ** 30).toFixed(2)} GB copied or cloned, ${missing.length} missing`);
+    return missing;
   }
 
   env(extra = {}) {
@@ -64,7 +127,8 @@ class Engine {
       ...process.env, UV_CACHE_DIR: path.join(c, "uv"), UV_PYTHON_INSTALL_DIR: path.join(this.data, "python"), UV_PYTHON_PREFERENCE: "only-managed",
       UV_LINK_MODE: "copy", HF_HOME: path.join(c, "hf"), TORCH_HOME: path.join(c, "torch"), PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1",
       PYTORCH_ENABLE_MPS_FALLBACK: "1", HF_HUB_DISABLE_TELEMETRY: "1", HF_HUB_DISABLE_SYMLINKS_WARNING: "1", DO_NOT_TRACK: "1",
-      PATH: [this.bin, path.join(this.dir, "tools", "bin"), process.env.PATH].join(path.delimiter), ...extra,
+      PATH: [this.bin, path.join(this.dir, "tools", "bin"), process.env.PATH].join(path.delimiter),
+      ...(this.packLibs ? { UV_PYTHON_DOWNLOADS: "never" } : {}), ...extra,
     };
     return e;
   }
@@ -119,13 +183,18 @@ class Engine {
     const torchPkgs = MAC && this.mac >= 14 ? [...TORCH_MAC, ...(this.mac >= 15 ? [MLX] : [])] : TORCH;
     const S = [
       { id: "engine", label: "copy the engine", gb: 0, fn: () => this.copyEngine() },
-      { id: "python", label: "python 3.12", gb: 0.1, fn: () => this.run(this.uv, ["venv", "--allow-existing", "--python", "3.12", ".venv"]) },
+      { id: "python", label: "python 3.12", gb: 0.1, fn: async () => {
+        if (this.packLibs) await this.unpack(["python"], "python");
+        await this.run(this.uv, ["venv", "--allow-existing", ...this.offline.slice(0, 1), "--python", "3.12", ".venv"]);
+      } },
       { id: "torch", label: this.gpu === "nvidia" ? "pytorch · cuda 12.8" : this.gpu === "apple" ? "pytorch · apple metal" : "pytorch · cpu", gb: 2.6,
-        fn: () => this.run(this.uv, ["pip", "install", "--python", this.py, ...torchPkgs, ...torchIdx]) },
-      { id: "deps", label: "libraries", gb: 1.5, fn: () => this.run(this.uv, ["pip", "install", "--python", this.py, "-r", "requirements.txt"]) },
+        fn: () => this.run(this.uv, ["pip", "install", "--python", this.py, ...torchPkgs, ...(this.packLibs ? this.offline : torchIdx)]) },
+      // from the pack: the exact set of a tested install (requirements.txt minus what the torch step put in), as wheels
+      { id: "deps", label: "libraries", gb: 1.5, fn: () => this.run(this.uv, ["pip", "install", "--python", this.py, ...this.offline,
+        "-r", this.packLibs ? path.join(this.pack.dir, this.pack.libs.requirements) : "requirements.txt"]) },
       { id: "ffmpeg", label: "ffmpeg + ffprobe", gb: 0.15, fn: () => this.ffmpeg() },
     ];
-    if (models) S.push({ id: "models", label: "models · about 14 GB", gb: 14, fn: () => this.models() });
+    if (models) S.push({ id: "models", label: this.pack ? "models · from the installer" : "models · about 14 GB", gb: 14, fn: () => this.models() });
     if (midi) S.push({ id: "midi", label: "midi (basic pitch)", gb: 0.9, optional: true, fn: () => this.midi() });
     S.push({ id: "check", label: "check", gb: 0, fn: () => this.check() });
     // the package cache holds a second copy of every wheel (~6 GB); the environments are complete without it
@@ -173,6 +242,10 @@ class Engine {
 
   async ffmpeg() {
     const out = path.join(this.dir, "tools", "bin");
+    if (this.pack && fs.existsSync(path.join(this.pack.dir, "data", "engine", "tools", "bin", WIN ? "ffprobe.exe" : "ffprobe"))) {
+      await this.unpack(["engine/tools/bin"], "ffmpeg");
+      if (["ffmpeg", "ffprobe"].every((f) => fs.existsSync(path.join(out, WIN ? f + ".exe" : f)))) return;
+    }
     fs.mkdirSync(out, { recursive: true });
     const code = "import json, static_ffmpeg.run as r; print('@@FF ' + json.dumps(r.get_or_fetch_platform_executables_else_raise()))";
     let found = null;
@@ -187,6 +260,11 @@ class Engine {
   }
 
   async models() {
+    if (this.pack) {
+      const missing = await this.unpack(["engine/models", "engine/third_party", "engine/tools/bin", "cache/hf/hub"], "models");
+      if (!missing.length) return;
+      this.write(`not in the installer, downloading: ${missing.slice(0, 8).map(([f]) => f).join(", ")}${missing.length > 8 ? " …" : ""}`);
+    }
     // several downloads run at once; show the one that will finish last, plus the combined speed
     const live = new Map();
     let last = 0;
@@ -220,8 +298,9 @@ class Engine {
   }
 
   async midi() {
-    await this.run(this.uv, ["venv", "--allow-existing", "--python", "3.11", ".venv-midi"]);
-    await this.run(this.uv, ["pip", "install", "--python", this.midiPy, "basic-pitch[onnx]>=0.4"]);
+    const pack = this.packLibs && this.pack.libs.midi;
+    await this.run(this.uv, ["venv", "--allow-existing", ...(pack ? ["--offline"] : []), "--python", "3.11", ".venv-midi"]);
+    await this.run(this.uv, ["pip", "install", "--python", this.midiPy, ...(pack ? [...this.offline, "-r", path.join(this.pack.dir, pack)] : ["basic-pitch[onnx]>=0.4"])]);
   }
 
   check() {
