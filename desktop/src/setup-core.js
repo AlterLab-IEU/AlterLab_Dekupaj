@@ -66,7 +66,7 @@ class Engine {
     this.log(line);
   }
 
-  run(cmd, args, { cwd = this.dir, env = {}, onLine } = {}) {
+  run(cmd, args, { cwd = this.dir, env = {}, onLine, quietBars = false } = {}) {
     return new Promise((resolve, reject) => {
       this.write(`$ ${path.basename(cmd)} ${args.join(" ")}`);
       const p = spawn(cmd, args, { cwd, env: this.env(env), windowsHide: true });
@@ -78,7 +78,18 @@ class Engine {
           if (!line) continue;
           tail = [...tail.slice(-30), line];
           if (onLine) onLine(line);
-          if (!/^\s*[\d.]+%\|/.test(line) && !line.startsWith("@@ pct")) this.write(line);
+          // progress bars (tqdm, uv, pip): show on the step, never flood the log
+          const bar = line.match(/^(.*?)\s*(\d{1,3})%\|[^|]*\|\s*(.*)$/);
+          if (bar) {
+            const pct = +bar[2], what = bar[1].replace(/^.*?(Roformer Model:|Downloading|Fetching)\s*/i, "").replace(/\s*checkpoint:?$/i, "").slice(-60);
+            const rate = (bar[3].match(/([\d.]+\s*[kMG]?i?B\/s)/) || [])[1];
+            const key = `${what}|${Math.floor(pct / 10)}`;
+            if (this.cur && !quietBars) this.progress({ id: this.cur, sub: `${what} ${pct}%${rate ? " · " + rate : ""}` });
+            if (key !== this.lastBar) { this.lastBar = key; if (pct % 10 === 0 || pct === 100) this.write(`.. ${what} ${pct}%${rate ? " " + rate : ""}`); }
+            continue;
+          }
+          if (line.startsWith("@@ pct") || line.startsWith("@@ lane")) continue;
+          this.write(line.startsWith("@@ get ") ? "get " + line.slice(7) : line);
         }
       };
       p.stdout.on("data", feed);
@@ -113,6 +124,7 @@ class Engine {
     this.write(`--- setup ${this.version} on ${process.platform}-${process.arch}, gpu ${this.gpu}, ${new Date().toISOString()}`);
     for (let i = 0; i < S.length; i++) {
       const s = S[i];
+      this.cur = s.id;
       this.progress({ step: i, of: S.length, id: s.id, label: s.label, state: "run" });
       try {
         await s.fn();
@@ -160,14 +172,34 @@ class Engine {
   }
 
   async models() {
-    const n = { done: 0 };
+    // several downloads run at once; show the one that will finish last, plus the combined speed
+    const live = new Map();
+    let last = 0;
+    const mins = (s) => (s < 0 ? "" : s < 90 ? " · under 2 min left" : ` · about ${Math.round(s / 60)} min left`);
+    const show = () => {
+      const now = Date.now();
+      if (now - last < 700) return;
+      last = now;
+      const act = [...live.values()].filter((d) => d.pct < 100 && now - d.t < 15000);
+      if (!act.length) return;
+      const rate = act.reduce((a, d) => a + d.rate, 0);
+      const slow = act.reduce((a, d) => (d.eta > a.eta ? d : a));
+      const of = slow.total ? ` (${slow.done}/${slow.total} MB)` : "";
+      this.progress({ id: "models", sub: `${act.length} downloading · ${rate.toFixed(1)} MB/s · ${slow.name} ${Math.max(0, slow.pct)}%${of}${mins(slow.eta)}` });
+    };
     await this.run(this.py, ["-X", "utf8", "tools/fetch_models.py"], {
+      quietBars: true,
       onLine: (l) => {
-        const m = l.match(/^@@ pct (\d+)/);
-        if (m) this.progress({ id: "models", sub: `${n.name || ""} ${m[1]}%` });
-        const g = l.match(/^@@ get (.+)/);
-        if (g) { n.name = g[1]; this.progress({ id: "models", sub: g[1] }); }
-        if (/^ok /.test(l)) { n.done++; this.progress({ id: "models", sub: l.slice(3).trim() }); }
+        let m;
+        if ((m = l.match(/^@@ pct (\S+) (-?\d+) ([\d.]+) (-?\d+) (\d+) (\d+)/))) {
+          live.set(m[1], { name: m[1], pct: +m[2], rate: +m[3], eta: +m[4], done: +m[5], total: +m[6], t: Date.now() });
+          show();
+        } else if (l.startsWith("ok ")) {
+          for (const d of live.values()) if (l.includes(d.name) || l.includes(d.name.split("/").pop())) d.pct = 100;
+        } else if ((m = l.match(/^@@ get (.+)/))) {
+          live.set(m[1], { name: m[1], pct: 0, rate: 0, eta: -1, done: 0, total: 0, t: Date.now() });
+          show();
+        }
       },
     });
   }

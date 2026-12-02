@@ -16,3 +16,4 @@ engine/tools/bin/
 *.log
 .DS_Store
 ci/
+overrides/

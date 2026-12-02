@@ -1,7 +1,10 @@
 # Models DEKUPAJ downloads, and their licences
 
 DEKUPAJ does not ship model weights. On first run it downloads each one from its publisher (Hugging Face, Zenodo, GitHub),
-into your own data folder. Each model keeps its own licence. **Use DEKUPAJ for non-commercial work only**: several models
+into your own data folder. Downloads resume if setup is interrupted. One file, the MVSep mega 53 stems checkpoint, is
+fetched first from a byte-identical copy on Hugging Face's CDN, because the publisher's GitHub release is very slow for
+many users; it is accepted only if its SHA-256 matches the hash recorded for the publisher's file, and otherwise comes
+from the publisher. Each model keeps its own licence. **Use DEKUPAJ for non-commercial work only**: several models
 below are non-commercial, research-only, or have no stated licence.
 
 | Model | Used for | Source | Licence |
@@ -10,7 +13,7 @@ below are non-commercial, research-only, or have no stated licence.
 | DBS-TIGER-DnR | film: fallback stems | huggingface.co/JusperLee/DBS-TIGER-DnR | Apache-2.0 |
 | TIGER-speech | film: overlapping speech | huggingface.co/JusperLee/TIGER-speech | Apache-2.0 |
 | BS-RoFormer vocals revive v3e (unwa) | vocals | via bs-roformer-infer | not stated — research use |
-| BS-RoFormer MVSep mega 53 stems | instruments | via bs-roformer-infer | not stated — research use |
+| BS-RoFormer MVSep mega 53 stems | instruments | ZFTurbo (GitHub), SHA-256-checked HF copy | not stated — research use |
 | BS-RoFormer SW (jarredou) | song: instrument families | via bs-roformer-infer | not stated — research use |
 | BS-RoFormer karaoke (becruily) | song: lead / backing | via bs-roformer-infer | not stated — research use |
 | BS-RoFormer dereverb (anvuew) | vocal reverb row | via bs-roformer-infer | not stated — research use |
