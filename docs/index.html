@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEKUPAJ — sound splitter · AlterLab</title>
+<meta name="description" content="DEKUPAJ un-mixes films and songs on your own machine: music, dialogue, effects, speakers and lines; vocals, drums, bass, guitars, keys, lyrics, sections, pitch. Free for non-commercial use. Windows and macOS.">
+<meta property="og:title" content="DEKUPAJ — sound splitter">
+<meta property="og:description" content="Un-mix films and songs on your own machine. Windows · macOS. By AlterLab, Izmir University of Economics.">
+<meta property="og:image" content="https://alterlab-ieu.github.io/dekupaj/shots/og.png">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top">
+  <a class="word" href="#">dekupaj<small>by alterlab</small></a>
+  <div class="spec"><b>DK/01</b><span>film &amp; music<br>un-mixer</span></div>
+  <div class="spec"><b>3.3</b><span>windows<br>macOS</span></div>
+  <nav>
+    <a href="#features">features</a><a href="#measured">measured</a><a href="#install">install</a><a href="#licences">licences</a>
+    <a href="https://github.com/AlterLab-IEU/dekupaj">github</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1><span class="rule">DK/<b>01</b></span><span class="rule">DEKUPAJ</span><span class="rule">SOUND SPLITTER</span></h1>
+    <p class="sub">un-mix a film or a song <span lang="ja">デクパージュ</span>
+      <small>film: music · dialogue · effects → speakers · lines · named sounds &nbsp;·&nbsp; song: vocals · drums · bass · guitars · keys · every other part</small></p>
+    <div class="dl plate" id="download">
+      <div>
+        <div class="engrave"><span class="num">00</span>download <span lang="ja">ダウンロード</span></div>
+        <p>Free for non-commercial use. Runs on your machine — nothing you open is uploaded. The installer is small; on first launch DEKUPAJ
+          sets up its own Python and downloads its models (about 14 GB; 20 GB on disk once installed).</p>
+        <div class="keys">
+          <a class="key orange big" id="dlWin" href="https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-Setup-win-x64.exe"><i class="led"></i>windows <em>x64 · .exe</em></a>
+          <a class="key big" id="dlMac" href="https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg"><i class="led"></i>macOS <em>apple silicon · .dmg</em></a>
+        </div>
+      </div>
+      <div class="lcd">
+        <div class="lcd-tag">RELEASE</div>
+        <div class="seg" id="relVer">3.3.0</div>
+        <div class="lcd-foot" id="relFoot">github.com/AlterLab-IEU/dekupaj/releases</div>
+      </div>
+    </div>
+  </section>
+
+  <figure class="shot">
+    <img src="shots/bench_song.jpg" alt="The DEKUPAJ bench with a song split into vocal, drum, bass, guitar and keys rows, the transcript, the section lane and the second deck with pads and song keys." loading="eager">
+    <figcaption>song bench — “Is It Right?” by Lower Loveday (CC BY-SA, via Jamendo), split on an RTX 5090</figcaption>
+  </figure>
+
+  <section id="features">
+    <h2 class="label">what it does <span lang="ja">機能</span></h2>
+    <ol class="mods">
+      <li><b>01</b><h3>split a film</h3><p>Music, dialogue and effects first; then the dialogue into speakers with every line written out and timed,
+        the music into instruments, and the effects into named sounds on the UCS list (car pass, door, footsteps…).</p></li>
+      <li><b>02</b><h3>split a song</h3><p>Vocals into lead, backing and the lead's reverb; drums into kick, snare, toms and cymbals; bass, guitars,
+        keys, strings, wind and the rest. Lyrics are transcribed from the dry lead and timed word by word.</p></li>
+      <li><b>03</b><h3>play the bench</h3><p>Mute, solo, level, pan and bleed per row, a channel strip (EQ, gate, compressor, de-esser, limiter),
+        search by word or by sound, and Shift-drag to move a sound from one row to another. Every edit can be undone.</p></li>
+      <li><b>04</b><h3>isolate by typing</h3><p>Type “car horn” or “applause”, or mark an example, and the sound becomes its own row.
+        The spectral view lets you lift a box of frequencies out of one row and into another.</p></li>
+      <li><b>05</b><h3>practice</h3><p>Beats, bars and chords from the stems; A/B loops; speed from 50 to 150 % without changing the key,
+        and the key up or down six semitones.</p></li>
+      <li><b>06</b><h3>second deck</h3><p>Sections (intro, verse, chorus, breakdown…) as keys you jump and loop with; the sung pitch on a note grid;
+        16 pads cut from the song itself; drum replacement; four scene memories.</p></li>
+      <li><b>07</b><h3>export</h3><p>Stems as timecoded BWF, M&amp;E and DX, group stems, clips, AAF / FCP XML / OTIO timelines,
+        5.1 and 7.1, subtitles and LRC lyrics, MIDI, sample pads, cue sheets — with EBU R128, ATSC and streaming loudness.</p></li>
+      <li><b>08</b><h3>stays on your machine</h3><p>No account and no upload. Models run on your GPU (NVIDIA CUDA or Apple Silicon Metal)
+        or, slowly, on the CPU. Projects and the sound names it learns from you stay in one folder you choose.</p></li>
+    </ol>
+  </section>
+
+  <figure class="shot">
+    <img src="shots/bench_film.jpg" alt="The DEKUPAJ bench with a film clip split into music, dialogue and effects rows, the speakers' lines on the left." loading="lazy">
+    <figcaption>film bench — Tears of Steel (CC BY 3.0, Blender Foundation, mango.blender.org)</figcaption>
+  </figure>
+
+  <section id="measured">
+    <h2 class="label">measured <span lang="ja">測定</span></h2>
+    <p class="dim">Public test sets; where another method was run on the same clips with the same metric, it is listed. Higher is better unless marked ↓. One RTX 5090 machine; scripts in <code>engine/bench</code>.</p>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th>test</th><th>dekupaj</th><th>reference</th></tr></thead>
+      <tbody>
+        <tr><td>film: music / dialogue / effects · DnR v3, 22 tracks · SI-SDR</td><td>11.46 dB</td><td>—</td></tr>
+        <tr><td>dialogue only · same 22 tracks · SI-SDR</td><td>15.00 dB</td><td>—</td></tr>
+        <tr><td>song stems · MUSDB18 test, 12 songs · SDR (vocals/drums/bass/other)</td><td>10.33 dB</td><td>htdemucs_ft 7.87 dB</td></tr>
+        <tr><td>who speaks when · VoxConverse, 12 files · DER ↓</td><td>4.9 %</td><td>speaker count exact on 8 of 12</td></tr>
+        <tr><td>effects named right · ESC-50, 200 clips</td><td>69 %</td><td>—</td></tr>
+        <tr><td>lyrics · JamendoLyrics, 10 songs · WER ↓</td><td>0.19</td><td>Whisper on the mix 0.74</td></tr>
+        <tr><td>type to isolate · ESC-50 two-sound mixes · SI-SDR</td><td>6.12 dB</td><td>the mixture −0.07 dB</td></tr>
+        <tr><td>section boundaries · SALAMI, 12 songs · F@3 s</td><td>0.42</td><td>librosa agglomerative 0.22</td></tr>
+        <tr><td>sung pitch in a band mix · vocadito, 40 · RPA</td><td>0.976</td><td>pYIN on the mix 0.29</td></tr>
+        <tr><td>sung notes → MIDI · vocadito · note F</td><td>0.63</td><td>Basic Pitch 0.49–0.51</td></tr>
+        <tr><td>rows at unity vs the original · null test ↓</td><td>−144 dB</td><td>—</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section id="install" class="two">
+    <div class="plate">
+      <div class="engrave"><span class="num">W</span>windows 10 / 11</div>
+      <ul>
+        <li>x64, 16 GB RAM, 28 GB free disk for setup</li>
+        <li>NVIDIA GPU with 8 GB+ recommended (driver 570 or newer); without one it runs on the CPU, slowly</li>
+        <li>The installer is not code-signed: in SmartScreen choose <em>More info → Run anyway</em></li>
+        <li>Split speed on an RTX 5090: a 75 s film clip in about a minute, a 5 min song in about 4</li>
+      </ul>
+    </div>
+    <div class="plate">
+      <div class="engrave"><span class="num">M</span>macOS 13+</div>
+      <ul>
+        <li>Apple Silicon (M1 or newer), 16 GB memory minimum, 32 GB comfortable, 28 GB free disk for setup</li>
+        <li>Not notarised: the first time, right-click the app → <em>Open</em> (macOS 15: <em>System Settings → Privacy &amp; Security → Open Anyway</em>)</li>
+        <li>If macOS says the app is damaged: <code>xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app</code></li>
+        <li>Mac support is new: separation runs on Metal and has not been timed yet</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="licences">
+    <h2 class="label">licences <span lang="ja">ライセンス</span></h2>
+    <p>DEKUPAJ's own code is free for non-commercial use under <a href="https://github.com/AlterLab-IEU/dekupaj/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>:
+      study, research, teaching and personal projects. DEKUPAJ ships no model weights; it downloads each model from its publisher, and
+      each keeps its own licence — several are non-commercial or research-only. The full list is in
+      <a href="https://github.com/AlterLab-IEU/dekupaj/blob/main/MODELS.md">MODELS.md</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <div><b>AlterLab</b> · creative technology lab, Faculty of Communication, Izmir University of Economics</div>
+  <div class="dim">Media on this page: “Is It Right?” by Lower Loveday, CC BY-SA, jamendo.com · Tears of Steel, CC BY 3.0, © Blender Foundation, mango.blender.org</div>
+  <div class="dim">Space Grotesk and JetBrains Mono (OFL) · DSEG (OFL)</div>
+</footer>
+<script>
+// latest release name and date on the LCD, and the right download first for this visitor
+fetch("https://api.github.com/repos/AlterLab-IEU/dekupaj/releases/latest").then((r) => r.ok ? r.json() : null).then((r) => {
+  if (!r) return;
+  document.getElementById("relVer").textContent = r.tag_name.replace(/^v/, "");
+  document.getElementById("relFoot").textContent = `released ${r.published_at.slice(0, 10)} · ${r.assets.length} files`;
+}).catch(() => {});
+if (/Mac/.test(navigator.platform || navigator.userAgent)) {
+  const w = document.getElementById("dlWin"), m = document.getElementById("dlMac");
+  w.classList.remove("orange"); m.classList.add("orange"); m.parentNode.prepend(m);
+}
+</script>
+</body>
+</html>

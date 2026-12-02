@@ -1,0 +1,78 @@
+name: build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            file: DEKUPAJ-Setup-win-x64.exe
+          - os: macos-latest
+            file: DEKUPAJ-mac-arm64.dmg
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install
+        run: npm install --include=dev --no-audit --no-fund
+      - name: licence for the installer
+        shell: bash
+        run: cp ../LICENSE build/license.txt
+      - name: build installer
+        run: npm run dist
+      - name: smoke test (setup without models, engine start, API)
+        shell: bash
+        env:
+          # fail if any library has to be compiled: users do not have a compiler
+          CC: "false"
+          CXX: "false"
+        run: node scripts/ci-smoke.js "$RUNNER_TEMP/dk" 2>&1 | tee smoke.log
+      - name: smoke log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.os }}
+          path: |
+            desktop/smoke.log
+            ${{ runner.temp }}/dk/logs/*.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: desktop/dist/${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    needs: app
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          pattern: DEKUPAJ-*
+          merge-multiple: true
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" out/* --title "DEKUPAJ $GITHUB_REF_NAME" --notes-file .github/release-notes.md

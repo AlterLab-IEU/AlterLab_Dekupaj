@@ -1,0 +1,217 @@
+// First-run setup and engine launch. Plain Node (no Electron) so CI can run the same steps.
+// Everything lives under one data folder: the engine copy, its Python, models, caches, projects and logs.
+const { spawn, spawnSync } = require("child_process");
+const fs = require("fs");
+const http = require("http");
+const net = require("net");
+const os = require("os");
+const path = require("path");
+
+const WIN = process.platform === "win32";
+const MAC = process.platform === "darwin";
+const KEEP = new Set([".venv", ".venv-midi", "models", "third_party", "projects", "library", "exports", "tools", ".ready"]);
+
+function defaultDataDir() {
+  if (WIN) return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "DEKUPAJ");
+  if (MAC) return path.join(os.homedir(), "Library", "Application Support", "DEKUPAJ");
+  return path.join(os.homedir(), ".local", "share", "dekupaj");
+}
+
+function hasNvidia() {
+  if (MAC) return false;
+  try { return spawnSync("nvidia-smi", ["-L"], { encoding: "utf8", timeout: 8000, windowsHide: true }).status === 0; } catch { return false; }
+}
+
+function freeGB(dir) {
+  try { fs.mkdirSync(dir, { recursive: true }); const s = fs.statfsSync(dir); return (s.bavail * s.bsize) / 2 ** 30; } catch { return null; }
+}
+
+class Engine {
+  constructor({ dataDir, engineSrc, binSrc, log = console.log, progress = () => {} }) {
+    this.data = dataDir;
+    this.engineSrc = engineSrc;
+    this.binSrc = binSrc;
+    this.dir = path.join(dataDir, "engine");
+    this.bin = path.join(dataDir, "bin");
+    this.uv = path.join(this.bin, WIN ? "uv.exe" : "uv");
+    this.py = path.join(this.dir, ".venv", WIN ? "Scripts/python.exe" : "bin/python");
+    this.midiPy = path.join(this.dir, ".venv-midi", WIN ? "Scripts/python.exe" : "bin/python");
+    this.logFile = path.join(dataDir, "logs", "setup.log");
+    this.log = log;
+    this.progress = progress;
+    this.child = null;
+    this.version = fs.readFileSync(path.join(engineSrc, "VERSION"), "utf8").trim();
+    this.gpu = hasNvidia() ? "nvidia" : MAC ? "apple" : "cpu";
+  }
+
+  env(extra = {}) {
+    const c = path.join(this.data, "cache");
+    const e = {
+      ...process.env, UV_CACHE_DIR: path.join(c, "uv"), UV_PYTHON_INSTALL_DIR: path.join(this.data, "python"), UV_PYTHON_PREFERENCE: "only-managed",
+      UV_LINK_MODE: "copy", HF_HOME: path.join(c, "hf"), TORCH_HOME: path.join(c, "torch"), PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1",
+      PYTORCH_ENABLE_MPS_FALLBACK: "1", HF_HUB_DISABLE_TELEMETRY: "1", HF_HUB_DISABLE_SYMLINKS_WARNING: "1", DO_NOT_TRACK: "1",
+      PATH: [this.bin, path.join(this.dir, "tools", "bin"), process.env.PATH].join(path.delimiter), ...extra,
+    };
+    if (MAC && !e.DEKUPAJ_GPU_GB) e.DEKUPAJ_GPU_GB = String(Math.max(6, Math.min(24, Math.round(os.totalmem() / 2 ** 30 / 2.5))));
+    return e;
+  }
+
+  ready() {
+    try { return JSON.parse(fs.readFileSync(path.join(this.dir, ".ready"), "utf8")).version === this.version; } catch { return false; }
+  }
+
+  write(line) {
+    fs.mkdirSync(path.dirname(this.logFile), { recursive: true });
+    fs.appendFileSync(this.logFile, line + "\n");
+    this.log(line);
+  }
+
+  run(cmd, args, { cwd = this.dir, env = {}, onLine } = {}) {
+    return new Promise((resolve, reject) => {
+      this.write(`$ ${path.basename(cmd)} ${args.join(" ")}`);
+      const p = spawn(cmd, args, { cwd, env: this.env(env), windowsHide: true });
+      this.child = p;
+      let tail = [];
+      const feed = (buf) => {
+        for (const raw of buf.toString("utf8").split(/\r?\n|\r/)) {
+          const line = raw.trimEnd();
+          if (!line) continue;
+          tail = [...tail.slice(-30), line];
+          if (onLine) onLine(line);
+          if (!/^\s*[\d.]+%\|/.test(line) && !line.startsWith("@@ pct")) this.write(line);
+        }
+      };
+      p.stdout.on("data", feed);
+      p.stderr.on("data", feed);
+      p.on("error", reject);
+      p.on("close", (code) => { this.child = null; code === 0 ? resolve() : reject(new Error(`${path.basename(cmd)} exited ${code}\n${tail.slice(-8).join("\n")}`)); });
+    });
+  }
+
+  steps({ models = true, midi = true } = {}) {
+    const torchIdx = this.gpu === "nvidia" ? ["--index-url", "https://download.pytorch.org/whl/cu128"]
+      : WIN || process.platform === "linux" ? ["--index-url", "https://download.pytorch.org/whl/cpu"] : [];
+    const S = [
+      { id: "engine", label: "copy the engine", gb: 0, fn: () => this.copyEngine() },
+      { id: "python", label: "python 3.12", gb: 0.1, fn: () => this.run(this.uv, ["venv", "--allow-existing", "--python", "3.12", ".venv"]) },
+      { id: "torch", label: this.gpu === "nvidia" ? "pytorch · cuda 12.8" : this.gpu === "apple" ? "pytorch · apple metal" : "pytorch · cpu", gb: 2.6,
+        fn: () => this.run(this.uv, ["pip", "install", "--python", this.py, "torch==2.11.0", "torchaudio==2.11.0", "torchvision==0.26.0", ...torchIdx]) },
+      { id: "deps", label: "libraries", gb: 1.5, fn: () => this.run(this.uv, ["pip", "install", "--python", this.py, "-r", "requirements.txt"]) },
+      { id: "ffmpeg", label: "ffmpeg + ffprobe", gb: 0.15, fn: () => this.ffmpeg() },
+    ];
+    if (models) S.push({ id: "models", label: "models · about 14 GB", gb: 14, fn: () => this.models() });
+    if (midi) S.push({ id: "midi", label: "midi (basic pitch)", gb: 0.9, optional: true, fn: () => this.midi() });
+    S.push({ id: "check", label: "check", gb: 0, fn: () => this.check() });
+    // the package cache holds a second copy of every wheel (~6 GB); the environments are complete without it
+    S.push({ id: "tidy", label: "free the download cache", gb: 0, optional: true, fn: () => this.run(this.uv, ["cache", "clean"]) });
+    return S;
+  }
+
+  async setup(opts = {}) {
+    const S = this.steps(opts);
+    fs.mkdirSync(this.data, { recursive: true });
+    this.write(`--- setup ${this.version} on ${process.platform}-${process.arch}, gpu ${this.gpu}, ${new Date().toISOString()}`);
+    for (let i = 0; i < S.length; i++) {
+      const s = S[i];
+      this.progress({ step: i, of: S.length, id: s.id, label: s.label, state: "run" });
+      try {
+        await s.fn();
+        this.progress({ step: i, of: S.length, id: s.id, label: s.label, state: "done" });
+      } catch (e) {
+        this.write(`!! ${s.id}: ${e.message}`);
+        this.progress({ step: i, of: S.length, id: s.id, label: s.label, state: s.optional ? "skipped" : "error", error: e.message });
+        if (!s.optional) throw e;
+      }
+    }
+    fs.writeFileSync(path.join(this.dir, ".ready"), JSON.stringify({ version: this.version, gpu: this.gpu, at: new Date().toISOString() }));
+  }
+
+  copyEngine() {
+    fs.mkdirSync(this.dir, { recursive: true });
+    // replace code, keep environments, models, projects and the learned sound names
+    for (const f of fs.readdirSync(this.dir)) if (!KEEP.has(f)) fs.rmSync(path.join(this.dir, f), { recursive: true, force: true });
+    for (const f of fs.readdirSync(this.engineSrc)) {
+      const dst = path.join(this.dir, f);
+      if (f === "tools") { fs.mkdirSync(dst, { recursive: true }); for (const t of fs.readdirSync(path.join(this.engineSrc, f))) fs.cpSync(path.join(this.engineSrc, f, t), path.join(dst, t), { recursive: true, force: true }); }
+      else fs.cpSync(path.join(this.engineSrc, f), dst, { recursive: true, force: true });
+    }
+    fs.mkdirSync(this.bin, { recursive: true });
+    for (const f of fs.readdirSync(this.binSrc)) {
+      const dst = path.join(this.bin, f);
+      fs.copyFileSync(path.join(this.binSrc, f), dst);
+      if (!WIN) fs.chmodSync(dst, 0o755);
+    }
+    if (MAC) spawnSync("xattr", ["-cr", this.bin]);
+  }
+
+  async ffmpeg() {
+    const out = path.join(this.dir, "tools", "bin");
+    fs.mkdirSync(out, { recursive: true });
+    const code = "import json, static_ffmpeg.run as r; print('@@FF ' + json.dumps(r.get_or_fetch_platform_executables_else_raise()))";
+    let found = null;
+    await this.run(this.py, ["-c", code], { onLine: (l) => { if (l.startsWith("@@FF ")) found = JSON.parse(l.slice(5)); } });
+    if (!found) throw new Error("static-ffmpeg gave no paths");
+    for (const src of found) {
+      const dst = path.join(out, path.basename(src).replace(/(ffmpeg|ffprobe).*?(\.exe)?$/, "$1$2"));
+      fs.copyFileSync(src, dst);
+      if (!WIN) fs.chmodSync(dst, 0o755);
+    }
+    if (MAC) spawnSync("xattr", ["-cr", out]);
+  }
+
+  async models() {
+    const n = { done: 0 };
+    await this.run(this.py, ["-X", "utf8", "tools/fetch_models.py"], {
+      onLine: (l) => {
+        const m = l.match(/^@@ pct (\d+)/);
+        if (m) this.progress({ id: "models", sub: `${n.name || ""} ${m[1]}%` });
+        const g = l.match(/^@@ get (.+)/);
+        if (g) { n.name = g[1]; this.progress({ id: "models", sub: g[1] }); }
+        if (/^ok /.test(l)) { n.done++; this.progress({ id: "models", sub: l.slice(3).trim() }); }
+      },
+    });
+  }
+
+  async midi() {
+    await this.run(this.uv, ["venv", "--allow-existing", "--python", "3.11", ".venv-midi"]);
+    await this.run(this.uv, ["pip", "install", "--python", this.midiPy, "basic-pitch[onnx]>=0.4"]);
+  }
+
+  check() {
+    return this.run(this.py, ["-c", "from dekupaj.audio_io import DEV, FFMPEG, FFPROBE; from dekupaj.gpu import GB; import subprocess; "
+      + "subprocess.run([FFPROBE, '-version'], check=True, capture_output=True); print('DEKUPAJ ready on', DEV, '| memory cap', GB, 'GB')"]);
+  }
+
+  static portFree(port) {
+    return new Promise((res) => { const s = net.createServer().once("error", () => res(false)).once("listening", () => s.close(() => res(true))).listen(port, "127.0.0.1"); });
+  }
+
+  async start() {
+    let port = 8790;
+    while (!(await Engine.portFree(port))) port++;
+    const log = fs.openSync(path.join(this.data, "logs", "server.log"), "a");
+    this.server = spawn(this.py, ["server.py"], { cwd: this.dir, env: this.env({ DEKUPAJ_PORT: String(port) }), windowsHide: true,
+      stdio: ["ignore", log, log], detached: !WIN });
+    const url = `http://127.0.0.1:${port}`;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 180000) {
+      if (this.server.exitCode !== null) throw new Error(`the engine stopped (exit ${this.server.exitCode}); see logs/server.log`);
+      const ok = await new Promise((r) => http.get(`${url}/api/projects`, (res) => { res.resume(); r(res.statusCode === 200); }).on("error", () => r(false)));
+      if (ok) return url;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    throw new Error("the engine did not answer within 3 minutes; see logs/server.log");
+  }
+
+  stop() {
+    for (const p of [this.server, this.child]) {
+      if (!p || p.exitCode !== null) continue;
+      try {
+        if (WIN) spawnSync("taskkill", ["/pid", String(p.pid), "/T", "/F"], { windowsHide: true });
+        else process.kill(-p.pid, "SIGTERM");
+      } catch { try { p.kill(); } catch { /* gone */ } }
+    }
+  }
+}
+
+module.exports = { Engine, defaultDataDir, freeGB, hasNvidia };

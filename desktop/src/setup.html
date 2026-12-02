@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>DEKUPAJ — setup</title>
+<style>
+  :root { --bone: #E9E6DD; --plate: linear-gradient(180deg, #ECEAE3, #CFCDC6); --ink: #1A1A1A; --engrave: #55554F; --orange: #FF5A1F; --lcd: #0B0B0A;
+    --red: #FF3B2E; --mono: ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace; --sans: "Space Grotesk", "Segoe UI", -apple-system, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0B0B0A; color: #fff; font: 14px/1.45 var(--sans); }
+  main { max-width: 980px; margin: 0 auto; padding: 44px 40px 60px; display: grid; gap: 28px; }
+  header { display: flex; align-items: baseline; gap: 26px; }
+  header h1 { margin: 0; font: 300 34px/1 var(--sans); letter-spacing: .01em; }
+  header h1 b { font-weight: 700; }
+  header .sub { font: 400 12px var(--mono); color: #A3A39E; letter-spacing: .06em; }
+  header .ja { color: var(--orange); font-size: 13px; }
+  .plate { background: var(--plate); color: var(--ink); border-radius: 14px; padding: 28px 30px; position: relative;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 #fff; }
+  .plate::before, .plate::after { content: ""; position: absolute; top: 10px; width: 7px; height: 7px; border-radius: 50%; background: #9C9A93; box-shadow: inset 0 1px 1px rgba(0,0,0,.5); }
+  .plate::before { left: 10px; } .plate::after { right: 10px; }
+  .engrave { font: italic 600 10px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--engrave); }
+  .num { display: inline-block; font: 600 10px var(--mono); background: var(--ink); color: var(--bone); padding: 2px 5px; border-radius: 2px; margin-right: 8px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; }
+  .lcd { background: var(--lcd); color: #FF8A50; border-radius: 8px; padding: 12px 16px; font: 12px var(--mono); box-shadow: inset 0 2px 6px #000; }
+  .lcd b { color: #fff; font-weight: 500; }
+  .lcd .big { font: 600 22px var(--mono); color: var(--red); letter-spacing: .04em; }
+  .key { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; border: 1px solid #A9A79F; border-radius: 6px; padding: 11px 18px;
+    min-height: 40px; cursor: pointer; color: var(--ink); background: linear-gradient(180deg, #FBFAF6, #DCDAD3); box-shadow: 0 3px 0 #9C9A93, 0 4px 10px rgba(0,0,0,.25); }
+  .key:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #9C9A93; }
+  .key:disabled { opacity: .45; cursor: default; }
+  .key.orange { background: linear-gradient(180deg, #FF7A45, #E8480F); border-color: #B8380B; color: #fff; box-shadow: 0 3px 0 #9A2E08, 0 4px 10px rgba(0,0,0,.3); }
+  .key .led { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #5A1A05; margin-right: 8px; vertical-align: 1px; }
+  .key.orange .led { background: #FFD2BE; }
+  .lic { max-height: 230px; overflow: auto; background: rgba(0,0,0,.06); border-radius: 8px; padding: 6px 12px; font: 11.5px/1.45 var(--mono); color: #2A2A27;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.25); }
+  .lic table { width: 100%; border-collapse: collapse; }
+  .lic td { padding: 5px 8px 5px 0; border-bottom: 1px solid rgba(0,0,0,.08); vertical-align: top; }
+  .lic td:last-child { white-space: nowrap; text-align: right; }
+  .lic tr.nc td:last-child { color: #B91C1C; font-weight: 600; }
+  .lic p { margin: 8px 0; }
+  label.ok { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; cursor: pointer; }
+  label.ok input { width: 20px; height: 20px; accent-color: var(--orange); margin: 1px 0 0; flex: none; }
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  ol.steps li { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 6px; font: 12px var(--mono); }
+  ol.steps li .n { color: #7A7A74; }
+  ol.steps li .st { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #7A7A74; }
+  ol.steps li.run { background: rgba(255,90,31,.1); } ol.steps li.run .st { color: #C2410C; }
+  ol.steps li.done .st { color: #15803D; } ol.steps li.error { background: rgba(220,38,38,.1); } ol.steps li.error .st { color: #B91C1C; }
+  ol.steps li.skipped .st { color: #A16207; }
+  ol.steps li .sub { grid-column: 2 / -1; color: #6B6B65; font-size: 11px; }
+  .log { height: 150px; overflow: auto; font: 11px/1.45 var(--mono); color: #9A9A94; white-space: pre-wrap; word-break: break-all; margin: 0; }
+  .err { color: #FFB08A; white-space: pre-wrap; font: 12px var(--mono); }
+  .dim { color: #A3A39E; } .plate .dim { color: var(--engrave); }
+  [hidden] { display: none !important; }
+  a { color: var(--orange); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>DK/<b>01</b> DEKUPAJ</h1>
+    <span class="sub">sound splitter · by alterlab <span class="ja">デクパージュ</span></span>
+    <span class="sub" id="ver"></span>
+  </header>
+
+  <section class="plate" id="pWelcome">
+    <div class="row">
+      <div>
+        <div class="engrave"><span class="num">01</span>first run</div>
+        <p>DEKUPAJ runs on this machine: nothing is uploaded. First it installs its own Python, PyTorch and the separation models
+          (about <b>14 GB</b> of models). Setup needs <b id="need">28</b> GB free and leaves about 20 GB in place. It happens once and takes 15–45 minutes depending on your connection.</p>
+      </div>
+    </div>
+    <div class="lcd" id="spec"></div>
+    <div class="row" style="margin-top:14px">
+      <span class="dim" id="dirNote">Models, projects and logs go in this folder. Change it if this drive is short on space.</span>
+      <button class="key" id="btnFolder"><span class="led"></span>change folder</button>
+    </div>
+  </section>
+
+  <section class="plate" id="pLicence">
+    <div class="engrave"><span class="num">02</span>models and licences</div>
+    <p class="dim" style="margin:8px 0 10px">DEKUPAJ is free for non-commercial use. It downloads each model from its own publisher; several are research-only or non-commercial.</p>
+    <div class="lic" id="lic"></div>
+    <label class="ok"><input type="checkbox" id="accept"><span>I will use DEKUPAJ and these models for <b>non-commercial</b> work, and follow each model's licence.</span></label>
+    <div class="row" style="margin-top:16px">
+      <span class="dim">You can stop at any time; setup picks up where it left off.</span>
+      <button class="key orange" id="btnGo" disabled><span class="led"></span>install</button>
+    </div>
+  </section>
+
+  <section class="plate" id="pRun" hidden>
+    <div class="engrave"><span class="num">03</span>setting up</div>
+    <ol class="steps" id="steps" style="margin-top:12px"></ol>
+    <div id="fail" hidden style="margin-top:14px">
+      <div class="lcd"><div class="err" id="failMsg"></div></div>
+      <div class="row" style="margin-top:12px"><span class="dim">Check your connection and free space, then try again.</span>
+        <span><button class="key" id="btnLogs"><span class="led"></span>open logs</button> <button class="key orange" id="btnRetry"><span class="led"></span>try again</button></span></div>
+    </div>
+  </section>
+
+  <section class="lcd" id="pLog" hidden><pre class="log" id="log"></pre></section>
+
+  <section class="plate" id="pStart" hidden>
+    <div class="engrave"><span class="num">--</span>starting the engine</div>
+    <p class="dim" id="startMsg">Loading the bench…</p>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+let info = null, rows = {};
+const GB = (n) => (n == null ? "?" : n.toFixed(0));
+function spec() {
+  const gpu = { nvidia: "NVIDIA GPU (CUDA)", apple: "Apple Silicon (Metal)", cpu: "no supported GPU — CPU only, slow" }[info.gpu];
+  $("#spec").innerHTML = `<b>folder</b>  ${info.dataDir}<br><b>free</b>    ${GB(info.freeGB)} GB · needs about ${info.needGB} GB<br><b>engine</b>  ${gpu}`;
+  const short = info.freeGB != null && info.freeGB < info.needGB;
+  $("#dirNote").textContent = short ? `Only ${GB(info.freeGB)} GB free here: pick a folder on a larger drive.` : "Models, projects and logs go in this folder. Change it if this drive is short on space.";
+  $("#dirNote").style.color = short ? "#B91C1C" : "";
+  gate();
+}
+function gate() { $("#btnGo").disabled = !$("#accept").checked || (info.freeGB != null && info.freeGB < 22); }
+function log(line) { const el = $("#log"); el.textContent += line + "\n"; if (el.textContent.length > 60000) el.textContent = el.textContent.slice(-40000); el.scrollTop = el.scrollHeight; }
+function stepRow(p) {
+  let li = rows[p.id];
+  if (!li) {
+    li = document.createElement("li");
+    li.innerHTML = `<span class="n">${String((p.step ?? Object.keys(rows).length) + 1).padStart(2, "0")}</span><span class="lb"></span><span class="st"></span><span class="sub"></span>`;
+    $("#steps").append(li); rows[p.id] = li;
+  }
+  return li;
+}
+let runT0 = 0, runId = null;
+setInterval(() => {
+  if (!runId || !rows[runId]) return;
+  const sec = Math.round((Date.now() - runT0) / 1000), st = rows[runId].querySelector(".st");
+  if (rows[runId].className === "run") st.textContent = `working · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+}, 1000);
+window.dk.onLog(log);
+window.dk.onProgress((p) => {
+  if (p.id === "start") {
+    $("#pStart").hidden = false;
+    if (p.state === "error") { $("#startMsg").textContent = p.error; $("#startMsg").style.color = "#B91C1C"; }
+    return;
+  }
+  if (p.id === "fail") { $("#fail").hidden = false; $("#failMsg").textContent = p.error; return; }
+  const li = stepRow(p);
+  if (p.label) li.querySelector(".lb").textContent = p.label;
+  if (p.state === "run") { runId = p.id; runT0 = Date.now(); }
+  if (p.state) { li.className = p.state; li.querySelector(".st").textContent = { run: "working", done: "done", error: "failed", skipped: "skipped" }[p.state]; }
+  if (p.sub) li.querySelector(".sub").textContent = p.sub;
+  if (p.state === "skipped") li.querySelector(".sub").textContent = p.id === "midi" ? "optional — MIDI export stays off" : "optional — skipped";
+});
+async function go(accepted) {
+  for (const id of ["pWelcome", "pLicence"]) $("#" + id).hidden = true;
+  $("#pRun").hidden = false; $("#pLog").hidden = false; $("#fail").hidden = true;
+  $("#steps").replaceChildren(); rows = {};
+  await window.dk.run(accepted);
+}
+$("#accept").addEventListener("change", gate);
+$("#btnGo").addEventListener("click", () => go(true));
+$("#btnRetry").addEventListener("click", () => go(true));
+$("#btnLogs").addEventListener("click", () => window.dk.openLogs());
+$("#btnFolder").addEventListener("click", async () => { const r = await window.dk.folder(); if (r) { info = { ...info, ...r }; spec(); } });
+(async () => {
+  info = await window.dk.info();
+  $("#ver").textContent = `v${info.version} · ${info.platform}-${info.arch}`;
+  const lines = info.models.split("\n"), tb = document.createElement("table");
+  for (const l of lines.filter((l) => /^\| /.test(l) && !/^\| Model|^\|---/.test(l))) {
+    const c = l.split("|").slice(1, -1).map((x) => x.trim().replace(/\*\*/g, ""));
+    const tr = document.createElement("tr");
+    if (/non-commercial|research|not stated/i.test(c[3])) tr.className = "nc";
+    for (const v of [c[0], c[1], c[3]]) { const td = document.createElement("td"); td.textContent = v; tr.append(td); }
+    tb.append(tr);
+  }
+  const foot = document.createElement("p"); foot.textContent = lines.filter((l) => /^Also used/.test(l) || /^static ffmpeg/.test(l)).join(" ");
+  $("#lic").replaceChildren(tb, foot);
+  $("#need").textContent = info.needGB;
+  if (location.hash === "#start") { for (const id of ["pWelcome", "pLicence"]) $("#" + id).hidden = true; $("#pStart").hidden = false; return; }
+  if (info.accepted) $("#accept").checked = true;
+  spec();
+})();
+</script>
+</body>
+</html>

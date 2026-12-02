@@ -1,0 +1,108 @@
+// DEKUPAJ desktop shell: first-run setup, then the local engine in an app window.
+const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require("electron");
+const fs = require("fs");
+const path = require("path");
+const { Engine, defaultDataDir, freeGB } = require("./setup-core");
+
+const RES = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..", "..");
+const ENGINE_SRC = app.isPackaged ? path.join(RES, "engine") : path.join(RES, "engine");
+const BIN_SRC = app.isPackaged ? path.join(RES, "bin") : path.join(__dirname, "..", "resources", "bin");
+const CFG = path.join(app.getPath("userData"), "config.json");
+const NEED_GB = 28;
+
+let win = null;
+let engine = null;
+let busy = false;
+
+function cfg() { try { return JSON.parse(fs.readFileSync(CFG, "utf8")); } catch { return {}; } }
+function saveCfg(c) { fs.mkdirSync(path.dirname(CFG), { recursive: true }); fs.writeFileSync(CFG, JSON.stringify(c, null, 1)); }
+
+function makeEngine(dataDir) {
+  engine?.stop();
+  engine = new Engine({
+    dataDir, engineSrc: ENGINE_SRC, binSrc: BIN_SRC,
+    log: (line) => win?.webContents.send("setup:log", line),
+    progress: (p) => win?.webContents.send("setup:progress", p),
+  });
+  return engine;
+}
+
+async function openBench() {
+  win.webContents.send("setup:progress", { id: "start", state: "run", label: "starting the engine" });
+  try {
+    const url = await engine.start();
+    await win.loadURL(url);
+  } catch (e) {
+    win.webContents.send("setup:progress", { id: "start", state: "error", error: e.message });
+  }
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1480, height: 960, minWidth: 900, minHeight: 640, backgroundColor: "#0B0B0A", title: "DEKUPAJ",
+    icon: path.join(__dirname, "..", "build", "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true },
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("http://127.0.0.1") && !url.startsWith("file:")) { e.preventDefault(); shell.openExternal(url); } });
+  const c = cfg();
+  makeEngine(c.dataDir || defaultDataDir());
+  if (c.accepted && engine.ready()) { win.loadFile(path.join(__dirname, "setup.html"), { hash: "start" }).then(openBench); }
+  else win.loadFile(path.join(__dirname, "setup.html"));
+}
+
+ipcMain.handle("setup:info", () => {
+  const c = cfg();
+  const dir = engine.data;
+  return { version: engine.version, dataDir: dir, freeGB: freeGB(dir), needGB: NEED_GB, gpu: engine.gpu, platform: process.platform,
+    arch: process.arch, accepted: !!c.accepted, ready: engine.ready(), models: fs.readFileSync(path.join(app.isPackaged ? RES : path.join(RES), "MODELS.md"), "utf8") };
+});
+ipcMain.handle("setup:folder", async () => {
+  if (busy) return null;
+  const r = await dialog.showOpenDialog(win, { title: "Where should DEKUPAJ keep its models and projects?", properties: ["openDirectory", "createDirectory"] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const dir = path.join(r.filePaths[0], "DEKUPAJ");
+  saveCfg({ ...cfg(), dataDir: dir });
+  makeEngine(dir);
+  return { dataDir: dir, freeGB: freeGB(dir) };
+});
+ipcMain.handle("setup:run", async (_e, { accepted }) => {
+  if (busy) return;
+  busy = true;
+  if (accepted) saveCfg({ ...cfg(), accepted: true, acceptedAt: new Date().toISOString(), dataDir: engine.data });
+  try {
+    await engine.setup();
+    busy = false;
+    await openBench();
+  } catch (e) {
+    busy = false;
+    win.webContents.send("setup:progress", { id: "fail", state: "error", error: e.message });
+  }
+});
+ipcMain.handle("setup:openLogs", () => shell.openPath(path.join(engine.data, "logs")));
+
+function menu() {
+  const tpl = [
+    ...(process.platform === "darwin" ? [{ role: "appMenu" }] : []),
+    { label: "File", submenu: [
+      { label: "Open data folder", click: () => shell.openPath(engine.data) },
+      { label: "Open logs", click: () => shell.openPath(path.join(engine.data, "logs")) },
+      { label: "Run setup again", click: () => { try { fs.rmSync(path.join(engine.dir, ".ready")); } catch { /* none */ } engine.stop(); win.loadFile(path.join(__dirname, "setup.html")); } },
+      { type: "separator" }, process.platform === "darwin" ? { role: "close" } : { role: "quit" }] },
+    { role: "editMenu" },
+    { label: "View", submenu: [{ role: "reload" }, { role: "toggleDevTools" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { role: "togglefullscreen" }] },
+    { label: "Help", submenu: [
+      { label: "DEKUPAJ website", click: () => shell.openExternal("https://alterlab-ieu.github.io/dekupaj/") },
+      { label: "Models and licences", click: () => shell.openExternal("https://github.com/AlterLab-IEU/dekupaj/blob/main/MODELS.md") },
+      { label: "Report a problem", click: () => shell.openExternal("https://github.com/AlterLab-IEU/dekupaj/issues") }] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.whenReady().then(() => { menu(); createWindow(); });
+  app.on("window-all-closed", () => app.quit());
+  app.on("before-quit", () => engine?.stop());
+}

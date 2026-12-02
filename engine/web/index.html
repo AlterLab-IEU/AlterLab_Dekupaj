@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEKUPAJ · AlterLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151515'/%3E%3Crect x='6' y='6' width='9' height='20' fill='%23FF5A1F'/%3E%3Crect x='17' y='6' width='9' height='9' fill='%23F0F0EC'/%3E%3Ccircle cx='21.5' cy='21.5' r='4.5' fill='%233FE08F'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="word" href="#/" aria-label="DEKUPAJ home">dekupaj<br><span>by alterlab</span></a>
+  <svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="48" r="9"/><circle cx="48" cy="48" r="9"/><path d="M22 41 46 6M42 41 18 6"/><path d="M4 26h56" stroke-dasharray="3 3"/></svg>
+  <div class="spec">
+    <b>DK/01</b>
+    <span>film &amp; music<br>un-mixer</span>
+  </div>
+  <div class="spec">
+    <b>44.1</b>
+    <span>khz · bwf<br>aaf · ucs 8.2.1</span>
+  </div>
+  <p class="jp" lang="ja">デクパージュは、映画の音を音楽・セリフ・効果音に切り分けるツールです。曲ならボーカル・ドラム・ベース・ギターにも。処理はすべてこのマシン上で行われます。</p>
+  <nav id="benchNav" hidden><span id="projName" class="pname"></span></nav>
+</header>
+
+<!-- ============ projects ============ -->
+<main id="projects" class="view">
+  <section class="hero">
+    <h1><span class="rule">DK/<b>01</b></span><span class="rule">DEKUPAJ</span><span class="rule">SOUND SPLITTER<sup>™</sup></span></h1>
+    <p class="sub">FILM SOUND UN-MIXER <span lang="ja">デクパージュ</span><small>film: music · dialogue · effects — song: vocals · drums · bass · guitars · keys · horns · local</small></p>
+  </section>
+
+  <section class="plate drop" id="drop" tabindex="0" aria-label="Drop a film or sound file, or press Enter to choose one">
+    <input type="file" id="file" hidden accept="audio/*,video/*,.mov,.mxf,.wav,.aif,.aiff,.flac,.mp3,.m4a,.mp4,.mkv">
+    <div class="slot" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div>
+      <h2 class="engrave">input <span lang="ja">インプット</span></h2>
+      <p>Drop a film, a mix or a song on this plate. A film comes apart into music, dialogue and effects, then speakers and named sounds; a song into vocals, drums, bass, guitars, keys and every other part.</p>
+      <div class="modekeys" id="modeKeys" role="group" aria-label="What is this file?">
+        <button type="button" class="key tg" data-mode="auto" aria-pressed="true"><i class="led"></i>auto</button>
+        <button type="button" class="key tg" data-mode="film" aria-pressed="false"><i class="led"></i>film</button>
+        <button type="button" class="key tg" data-mode="song" aria-pressed="false"><i class="led"></i>song</button>
+      </div>
+    </div>
+    <button class="key orange big" id="pick"><i class="led"></i><span>load</span></button>
+  </section>
+
+  <section>
+    <h2 class="label">projects <span lang="ja">プロジェクト</span></h2>
+    <ul id="plist" class="plist" aria-live="polite"></ul>
+  </section>
+
+  <section class="plate lib">
+    <h2 class="engrave">your sound names <span lang="ja">ライブラリ</span></h2>
+    <p><span class="seg small" id="libCount">0</span> sounds learned <span id="libStats" class="dim"></span>. Renaming a sound teaches it; you can also import a named library folder (UCS file names work best).</p>
+    <div class="inline"><input id="libFolder" class="screen-input" placeholder="D:\SFX\MyLibrary" aria-label="Library folder on this machine"><button class="key" id="libImport"><span>import</span></button></div>
+    <p id="libMsg" class="dim"></p>
+  </section>
+</main>
+
+<!-- ============ bench ============ -->
+<main id="bench" class="view" hidden>
+  <div class="deck plate transport">
+    <div class="keys">
+      <button class="key blue big" id="playBtn" aria-label="Play (space)"><i class="led"></i><span class="glyph-play" aria-hidden="true">▶</span></button>
+    </div>
+    <div class="lcd tcwin">
+      <span class="tag-l">TIMECODE</span>
+      <div class="tc seg" id="tc" aria-live="off">00:00:00:00</div>
+      <div class="lcd-foot mono" id="fpsInfo"></div>
+    </div>
+    <div class="lcd meter-win" aria-hidden="true">
+      <span class="tag-l">L R</span>
+      <div id="meter" class="meter"></div>
+    </div>
+    <label class="fader">
+      <span class="engrave">zoom</span>
+      <input type="range" id="zoom" min="0" max="100" value="0" aria-label="Zoom">
+    </label>
+    <div class="search">
+      <input id="q" class="screen-input" placeholder="find a sound or a word…" aria-label="Find a sound or a word">
+      <div id="hits" class="hits" hidden></div>
+    </div>
+    <div class="keys">
+      <button class="key" id="undoBtn" hidden title="Undo the last move"><i class="led"></i><span>undo</span></button>
+      <button class="key" id="mergeBtn" disabled><i class="led"></i><span>merge</span></button>
+      <button class="key orange" id="exportBtn"><i class="led"></i><span>export</span></button>
+    </div>
+  </div>
+  <div class="deck plate tools" id="tools">
+    <div class="mod iso">
+      <span class="engrave mlabel">isolate <span lang="ja">抽出</span></span>
+      <input id="isoText" class="screen-input" placeholder="type a sound — car horn, applause, hi-hat…" aria-label="Sound to isolate" autocomplete="off">
+      <span class="mm-k">in</span>
+      <select id="isoRow" class="screen-input" aria-label="Row to search in"></select>
+      <button class="key orange" id="isoGo" title="Pull that sound out of the row into a new row"><i class="led"></i><span>isolate</span></button>
+    </div>
+    <div class="mod view">
+      <span class="engrave mlabel">view <span lang="ja">表示</span></span>
+      <button class="key tg" id="specBtn" aria-pressed="false" title="Spectrogram view; Shift-drag draws a time × frequency box"><i class="led"></i>SPEC</button>
+      <button class="key tg" id="pitchBtn" aria-pressed="false" title="The lead vocal's pitch and notes, over its row" hidden><i class="led"></i>PITCH</button>
+    </div>
+    <div class="mod practice" id="practiceMod" hidden>
+      <span class="engrave mlabel">practice <span lang="ja">練習</span></span>
+      <div class="lcd chordlcd"><span class="tag-l">CHORD</span><div class="chordnow seg" id="chordNow">–</div><div class="lcd-foot mono" id="chordNext"></div></div>
+      <div class="lcd barlcd"><span class="tag-l">BAR · BEAT</span><div class="seg" id="barNow">  1.1</div><div class="lcd-foot mono" id="prBpm">– bpm</div></div>
+      <div class="prknobs" id="prKnobs"></div>
+      <div class="prkeys">
+        <button class="key tg" id="prClick" aria-pressed="false" title="Click on the beat, accent on the bar"><i class="led"></i>CLICK</button>
+        <button class="key tg" id="prLoop" aria-pressed="false" title="Loop A to B"><i class="led"></i>LOOP</button>
+        <button class="key small" id="prA" title="Loop start at the playhead">A</button>
+        <button class="key small" id="prB" title="Loop end at the playhead">B</button>
+        <span class="mm-k" id="prLoopInfo">set A and B</span>
+      </div>
+    </div>
+    <p id="toolMsg" class="toolmsg mono" aria-live="polite"></p>
+  </div>
+  <div class="deck plate tools tools2" id="tools2" hidden>
+    <div class="mod pads">
+      <span class="engrave mlabel">pads <span lang="ja">パッド</span></span>
+      <div class="padgrid" id="padGrid" role="group" aria-label="Sample pads"></div>
+      <div class="padside">
+        <div class="lcd padlcd"><span class="tag-l">PAD</span><div class="padname mono" id="padName">–</div><div class="lcd-foot mono" id="padInfo">keys 1–4 · Q–R · A–F · Z–V</div></div>
+        <div class="padkeys">
+          <span class="mm-k">replace</span>
+          <select id="padTarget" class="screen-input" aria-label="Drum row to replace"></select>
+          <button class="key" id="padReplace" title="Retrigger the selected one-shot on that row's hits, as a new row"><i class="led"></i><span>replace</span></button>
+          <button class="key" id="padExport" title="All pads as WAV, named with BPM and key"><i class="led"></i><span>export</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="mod scenes">
+      <span class="engrave mlabel">scenes <span lang="ja">シーン</span></span>
+      <div class="scenekeys" id="sceneKeys"></div>
+      <div class="scenebox">
+        <button class="key tg" id="sceneStore" aria-pressed="false" title="Press, then a scene key, to store the bench into it"><i class="led"></i>STORE</button>
+        <select id="scenePreset" class="screen-input" aria-label="Load a preset onto the bench">
+          <option value="">preset…</option>
+          <option value="full">full mix</option>
+          <option value="acap">a cappella</option>
+          <option value="inst">instrumental</option>
+          <option value="karaoke">karaoke — no lead</option>
+          <option value="rhythm">drums + bass</option>
+          <option value="nodrums">no drums</option>
+          <option value="wide">wide — guitars and keys apart</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div id="loading" class="loading" hidden></div>
+  <div id="status" class="statusbar" hidden></div>
+
+  <div class="benchgrid">
+    <aside class="side plate">
+      <div class="bezel"><video id="pic" playsinline muted hidden></video></div>
+      <h3 class="engrave">transcript <span lang="ja">台詞</span></h3>
+      <ol id="transcript" class="transcript"></ol>
+    </aside>
+    <section class="tracks">
+      <div class="screenstrip">
+        <span class="strip-tag t1" aria-hidden="true">OVERVIEW · <i style="background:#3FE08F"></i>LINES <i style="background:#FF7A3D"></i>SOUNDS</span>
+        <span class="strip-tag t2" aria-hidden="true">TC</span>
+        <canvas id="overview" class="overview" aria-label="Whole file overview; click to jump"></canvas>
+        <canvas id="ruler" class="ruler" aria-hidden="true"></canvas>
+        <canvas id="chordlane" class="chordlane" aria-label="Chords" hidden></canvas>
+        <canvas id="sectionlane" class="sectionlane" aria-label="Song sections: click to jump, double-click to loop" hidden></canvas>
+      </div>
+      <div id="groups"></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="exportDlg" class="plate">
+  <form method="dialog" id="exportForm">
+    <h2 class="engrave">export <span lang="ja">書き出し</span></h2>
+    <p class="dim">Mute, solo, volume and bleed from the bench are baked in, per row and per sound.</p>
+    <label><span class="engrave">what</span>
+      <select id="exKind" class="screen-input">
+        <option value="mix">Mix — what the bench plays</option>
+        <option value="groups">Group stems</option>
+        <option value="midi">MIDI</option>
+        <option value="me">M&amp;E — music and effects, no dialogue</option>
+        <option value="dx">DX — dialogue only</option>
+        <option value="stems">Stems — one BWF per row, timecode stamped</option>
+        <option value="clips">Clips — every sound and line as its own file</option>
+        <option value="timeline">Timeline — AAF, FCP XML and OTIO with stems</option>
+        <option value="subtitles">Subtitles — from the timed lines</option>
+        <option value="cues">Music cue sheet</option>
+        <option value="catalog">Catalog — everything, listed</option>
+      </select>
+    </label>
+    <label id="exFmtWrap"><span class="engrave">format</span>
+      <select id="exFmt" class="screen-input"></select>
+    </label>
+    <label id="exLoudWrap"><span class="engrave">loudness</span>
+      <select id="exLoud" class="screen-input">
+        <option value="none">As on the bench — no change</option>
+        <option value="ebu">EBU R128 — −23 LUFS, −1 dBTP (broadcast, Europe)</option>
+        <option value="atsc">ATSC A/85 — −24 LKFS, −2 dBTP (broadcast, US)</option>
+        <option value="netflix">Streaming drama — −27 LKFS dialogue-gated, −2 dBTP</option>
+        <option value="stream">Music streaming — −14 LUFS, −1 dBTP</option>
+      </select>
+    </label>
+    <p id="exMsg" class="dim" aria-live="polite"></p>
+    <menu><button value="cancel" class="key"><span>close</span></button><button id="exGo" value="default" class="key orange"><i class="led"></i><span>export</span></button></menu>
+  </form>
+</dialog>
+
+<datalist id="ucsNames"></datalist>
+<script src="fx.js"></script>
+<script src="app.js"></script>
+<script src="tools.js"></script>
+<script src="v3.js"></script>
+<script src="v31.js"></script>
+<script src="v32.js"></script>
+<script src="v33.js"></script>
+</body>
+</html>
