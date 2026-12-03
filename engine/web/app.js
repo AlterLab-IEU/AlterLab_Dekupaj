@@ -649,8 +649,11 @@ function followLine(li) {
   const box = [li.closest(".transcript"), li.closest(".side")].find((el) => el && el.scrollHeight > el.clientHeight + 1);
   if (!box || performance.now() < followHold) return;
   const b = box.getBoundingClientRect(), r = li.getBoundingClientRect(), pad = 28;
-  if (r.top >= b.top + pad && r.bottom <= b.bottom - pad) return;
-  box.scrollTo({ top: box.scrollTop + (r.top - b.top) - box.clientHeight * 0.3, behavior: "smooth" });
+  // until the page is scrolled the panel reaches below the window: follow within the part of it that shows
+  let top = Math.max(b.top, 0), bottom = Math.min(b.bottom, innerHeight);
+  if (bottom - top < r.height + 2 * pad) { top = b.top; bottom = b.bottom; }
+  if (r.top >= top + pad && r.bottom <= bottom - pad) return;
+  box.scrollTo({ top: box.scrollTop + (r.top - top) - (bottom - top) * 0.3, behavior: "smooth" });
 }
 for (const ev of ["wheel", "touchmove"]) document.querySelector(".side")?.addEventListener(ev, () => { followHold = performance.now() + 4000; }, { passive: true });
 function tick() {
