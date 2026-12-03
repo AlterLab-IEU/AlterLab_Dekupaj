@@ -1,11 +1,13 @@
 name: check
 
 # Fast checks on every push to main and on every pull request: no GPU, no models, no installers.
+# The same tests run on Linux, on Windows and on an Apple Silicon Mac, with the torch and the ffmpeg each platform ships.
 # The installers are built by build.yml when a version tag is pushed.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,8 +18,19 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      # as the desktop app starts the engine (desktop/src/setup-core.js)
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,10 +45,21 @@ jobs:
         run: |
           python -m compileall -q engine desktop/scripts
           for f in engine/web/*.js engine/web/*.mjs desktop/src/*.js desktop/scripts/*.js; do node --check "$f"; done
-      - name: tests (exports, timecode, the server, the strip, MIDI, names, versions, transcript follow in Chromium)
+      - name: torch, as set-up installs it (CPU build; 2.15 on macOS 14 and later)
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
-          pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+          if [ "$RUNNER_OS" = macOS ]; then pip install torch==2.15.0 torchaudio==2.11.1
+          else pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cpu; fi
+      - name: ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - name: ffmpeg (Windows, macOS; the build set-up puts in engine/tools/bin)
+        if: runner.os != 'Linux'
+        run: |
+          pip install "static-ffmpeg>=2.7"
+          python desktop/scripts/ci-ffmpeg.py engine/tools/bin
+      - name: tests (exports, timecode, the server, the bench in Chromium, MIDI, names, versions, pinned downloads)
+        run: |
+          ffmpeg -version | head -1 && ffprobe -version | head -1
           pip install -r engine/tests/requirements.txt
-          playwright install --with-deps chromium
-          pytest engine/tests -q
+          if [ "$RUNNER_OS" = Linux ]; then playwright install --with-deps chromium; else playwright install chromium; fi
+          pytest engine/tests -q -ra
