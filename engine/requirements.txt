@@ -38,5 +38,9 @@ h5py==3.16.0
 wget==3.2
 python-stretch==0.3.1
 numba
+# sung pitch and the notes for vocal MIDI (the pitch view); its two CREPE models are inside the package
+torchcrepe==0.0.24
+# TIGER (film: two voices at once) imports typeguard's check_argument_types, which typeguard 3 removed
+typeguard==2.13.3
 # portable ffmpeg + ffprobe for the desktop app (downloads static builds on first use)
 static-ffmpeg>=2.7
