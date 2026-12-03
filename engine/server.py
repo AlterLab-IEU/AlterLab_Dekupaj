@@ -23,6 +23,7 @@ from dekupaj import export as ex  # noqa: E402
 from dekupaj import naming, pipeline  # noqa: E402
 from dekupaj.audio_io import peaks, read_wav, rms_db, write_preview, write_wav  # noqa: E402
 from dekupaj.library import Library  # noqa: E402
+from dekupaj.localonly import LocalOnly  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 PROJECTS = ROOT / "projects"
@@ -33,6 +34,7 @@ jobs: "queue.Queue[str]" = queue.Queue()
 lock = threading.Lock()
 gpu = threading.Lock()  # one GPU job at a time: a split, an isolate, a pitch read
 app = FastAPI(title="DEKUPAJ")
+app.add_middleware(LocalOnly)  # other web pages get 403: see dekupaj/localonly.py
 
 
 def _worker() -> None:

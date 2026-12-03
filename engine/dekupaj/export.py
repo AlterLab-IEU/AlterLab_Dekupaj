@@ -198,6 +198,9 @@ def _srt_time(t: float, sep: str = ",") -> str:
 
 
 # ---------------------------------------------------------------- the export entry point
+KINDS = ("mix", "me", "dx", "inst", "acap", "stems", "groups", "clips", "timeline", "upmix", "midi", "subtitles", "cues", "catalog")
+
+
 def export(pdir: Path, p: dict, kind: str, fmt: str, st: dict, catalog_fmt: str = "csv", sub_fmt: str = "srt", loudness: str = "none",
            practice: dict | None = None) -> Path:
     out_dir = pdir / "exports"
@@ -206,6 +209,8 @@ def export(pdir: Path, p: dict, kind: str, fmt: str, st: dict, catalog_fmt: str 
     base = _safe(Path(p["name"]).stem)
     video = pdir / p["source"] if p.get("has_video") else None
     fmt = (fmt or "wav").lower()
+    if kind not in KINDS:  # kind goes into the file name
+        raise ValueError(f"unknown export kind: {kind!r}")
 
     if kind == "catalog":
         return _catalog(p, out_dir / f"{base}_catalog_{stamp}", catalog_fmt)
@@ -248,7 +253,10 @@ def export(pdir: Path, p: dict, kind: str, fmt: str, st: dict, catalog_fmt: str 
         return _bwf_or_encode(x, out_dir / f"{base}_{label}_{stamp}", fmt, p, track=label, note=f"{label} from DEKUPAJ")
 
     if kind == "upmix":
-        return _upmix(pdir, p, st, fmt, loudness, out_dir / f"{base}_upmix_{fmt}_{stamp}.zip")
+        from . import upmix as um
+
+        layout = fmt if fmt in um.LAYOUTS else "5.1"  # the layout goes into the file name
+        return _upmix(pdir, p, st, layout, loudness, out_dir / f"{base}_upmix_{layout}_{stamp}.zip")
 
     if fmt in ("mp4", "mov"):
         fmt = "wav"
