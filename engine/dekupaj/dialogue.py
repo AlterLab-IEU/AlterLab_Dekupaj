@@ -90,18 +90,23 @@ def transcribe_words(mono: np.ndarray, windows: list[tuple[float, float]], langu
         gk["language"] = language
     from .gpu import is_oom
 
-    bs = 8
-    while True:  # word timestamps need eager attention; under the VRAM cap a smaller batch may be needed
+    from . import engines
+
+    bs, outs = 8, []
+    while len(outs) < len(clips):  # one batch at a time: the stage counts them, and a cancelled job stops between two
+        group = clips[len(outs) : len(outs) + bs]
         try:
-            outs = models.whisper()([{"raw": c, "sampling_rate": 16000} for c in clips], return_timestamps="word", batch_size=bs, generate_kwargs=gk)
-            break
+            got = models.whisper()([{"raw": c, "sampling_rate": 16000} for c in group], return_timestamps="word", batch_size=bs, generate_kwargs=gk)
         except Exception as e:  # noqa: BLE001
-            if not is_oom(e) or bs == 1:
+            if not is_oom(e) or bs == 1:  # word timestamps need eager attention; under the VRAM cap a smaller batch may be needed
                 raise
             bs //= 2
             from .gpu import empty_cache
 
             empty_cache()
+            continue
+        outs += got if isinstance(got, list) else [got]
+        engines.tick(len(outs), len(clips))
     words = []
     for (w0, w1), out in zip(windows, outs):
         for c in out.get("chunks") or []:

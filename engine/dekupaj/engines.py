@@ -27,9 +27,35 @@ BANDIT_SR = 48000
 VOCALS = "roformer-model-bs-roformer-vocals-revive-v3e-by-unwa"
 MEGA = "roformer-model-bs-roformer-mvsep-mega-53-stems"
 
-# Called once per model chunk as TICK(done, total) while a RoFormer runs. The pipeline sets it to move the stage label
-# and to stop a cancelled job inside a long pass (it raises), not only between stages.
+# Called once per model chunk as TICK(done, total) while a long pass runs (the film split, a RoFormer, transcription).
+# The pipeline sets it to move the stage label and to stop a cancelled job inside the pass (it raises), not only
+# between stages.
 TICK = None
+
+
+def tick(done: int, total: int) -> None:
+    """One more chunk of a long pass is done."""
+    if TICK is not None:
+        TICK(done, total)
+
+
+@contextlib.contextmanager
+def _passes(n: int):
+    """n passes of one stage in a row: TICK counts chunks across all of them instead of starting again for each."""
+    global TICK
+    outer, k = TICK, [0]
+
+    def count(done: int, total: int) -> None:
+        if outer is not None:
+            outer(k[0] * total + done, n * total)
+        if done >= total:
+            k[0] += 1
+
+    TICK = count
+    try:
+        yield
+    finally:
+        TICK = outer
 
 
 def _fit(x: np.ndarray, n: int) -> np.ndarray:
@@ -98,6 +124,7 @@ def bandit_split(mix: np.ndarray, chunk_s: float = 8.0, batch: int = 8, shift: i
                 est = res["estimates"][stem]["audio"].float().reshape(b, ch, -1)[..., :L].cpu()
                 for j, s in enumerate(group):
                     out[stem][:, s : s + L] += est[j] * win
+            tick(i, len(starts))
     names = {"speech": "dialogue", "music": "music", "sfx": "effects"}
     a = H + shift
     return {names[k]: _fit(resample(v[:, a : H + T].numpy(), SR, BANDIT_SR).astype(np.float32), n) for k, v in out.items()}
@@ -151,6 +178,7 @@ def bandit_multi(mix: np.ndarray, shifts_s=(0.0, 1.0, 2.0, 3.0), flip: bool = Tr
                 est = res["estimates"][stem]["audio"].float().reshape(b, ch, -1)[..., :L].cpu()
                 for j, (c, sg) in enumerate(group):
                     out[stem][:, c : c + L] += sg * est[j] * win
+            tick(i, len(jobs))
     V = len(shifts) * (2 if flip else 1)
     names = {"speech": "dialogue", "music": "music", "sfx": "effects"}
     return {names[k]: _fit(resample((v[:, M : M + T] / V).numpy(), SR, BANDIT_SR).astype(np.float32), n) for k, v in out.items()}
@@ -159,15 +187,17 @@ def bandit_multi(mix: np.ndarray, shifts_s=(0.0, 1.0, 2.0, 3.0), flip: bool = Tr
 def bandit_refine(est: dict[str, np.ndarray], **kw) -> dict[str, np.ndarray]:
     """Second look: split the dialogue estimate again (its music/effects bleed returns to the bed) and split the bed again
     (its leftover dialogue returns to dialogue). The three stems still sum to what went in."""
-    rd = bandit_multi(est["dialogue"], **kw)
-    rb = bandit_multi(est["music"] + est["effects"], **kw)
+    with _passes(2):
+        rd = bandit_multi(est["dialogue"], **kw)
+        rb = bandit_multi(est["music"] + est["effects"], **kw)
     return {k: rd[k] + rb[k] for k in est}
 
 
 def bandit_tta(mix: np.ndarray) -> dict[str, np.ndarray]:
     """Average of two passes whose chunk seams fall in different places."""
-    a = bandit_split(mix)
-    b = bandit_split(mix, shift=int(2.0 * BANDIT_SR))
+    with _passes(2):
+        a = bandit_split(mix)
+        b = bandit_split(mix, shift=int(2.0 * BANDIT_SR))
     return {k: 0.5 * (a[k] + b[k]) for k in a}
 
 
