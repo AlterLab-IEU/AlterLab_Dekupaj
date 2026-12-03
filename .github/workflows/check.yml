@@ -17,7 +17,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,8 +32,10 @@ jobs:
         run: |
           python -m compileall -q engine desktop/scripts
           for f in engine/web/*.js engine/web/*.mjs desktop/src/*.js desktop/scripts/*.js; do node --check "$f"; done
-      - name: tests (versions agree, local-only guard, project file, transcript follow in Chromium)
+      - name: tests (exports, timecode, the server, the strip, MIDI, names, versions, transcript follow in Chromium)
         run: |
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+          pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -r engine/tests/requirements.txt
           playwright install --with-deps chromium
           pytest engine/tests -q
