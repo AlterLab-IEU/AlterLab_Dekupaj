@@ -297,9 +297,35 @@ def search(query: str, emb: np.ndarray, top: int = 20) -> list[tuple[int, float]
     return [(int(i), float(sims[i])) for i in order]
 
 
-def guess_category(name: str) -> str:
-    n = name.upper()
+_NOT_A_NAME = {"", "&", "AND", "OF", "THE", "MISC", "GENERAL"}
+
+
+def _words(text: str) -> set[str]:
+    """Upper-case words without their plural s, so DOOR finds DOORS and BIRDS finds BIRD OF PREY."""
+    return {w[:-1] if len(w) > 3 and w.endswith("S") else w for w in re.split(r"[^A-Z0-9]+", text.upper())} - _NOT_A_NAME
+
+
+@lru_cache(None)
+def _category_words() -> list[tuple[str, set[str], set[str]]]:
+    """(category, its own words, the words of its subcategories), in UCS order."""
+    subs: dict[str, set[str]] = {}
     for r in ucs():
-        if r["Category"] in n or r["SubCategory"] in n:
-            return r["Category"]
-    return "CUSTOM"
+        subs.setdefault(r["Category"], set()).update(_words(r["SubCategory"]))
+    return [(c, _words(c), w) for c, w in subs.items()]
+
+
+@lru_cache(None)
+def catids() -> frozenset[str]:
+    return frozenset(r["CatID"] for r in ucs())
+
+
+def guess_category(name: str) -> str:
+    """The UCS category a typed name belongs to: a word that names a category counts 3, one that names one of its
+    subcategories 2. CAR HORN is VEHICLES (car + horn) before HORNS; DOOR SLAM is DOORS before AIRCRAFT · DOOR."""
+    typed = _words(name)
+    best, cat = 0, "CUSTOM"
+    for c, own, sub in _category_words():
+        score = sum(3 if w in own else 2 if w in sub else 0 for w in typed)
+        if score > best:
+            best, cat = score, c
+    return cat

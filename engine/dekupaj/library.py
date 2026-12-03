@@ -70,9 +70,11 @@ class Library:
 
 def clean_name(stem: str) -> str:
     """UCS-style file names (CatID_FX Name_Creator) become the FX name; plain names lose numbers and separators."""
+    from .naming import catids
+
     parts = stem.split("_")
-    if len(parts) >= 2 and re.fullmatch(r"[A-Z]{2,}[A-Za-z]+", parts[0]):
-        stem = parts[1]
+    if len(parts) >= 2 and parts[0] in catids():  # DOORWood_Door Slam_AB, not DOOR_SLAM_01
+        stem = parts[1] if parts[0] != parts[0].upper() else f"{parts[0]} {parts[1]}"  # RAIN is a CatID and a word: keep it
     s = re.sub(r"[_\-.]+", " ", stem)
     s = re.sub(r"\b\d+\b", "", s)
     return re.sub(r"\s+", " ", s).strip().upper() or "UNNAMED"

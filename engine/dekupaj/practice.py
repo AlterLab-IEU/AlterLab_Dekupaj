@@ -14,6 +14,17 @@ from .audio_io import SR, read_wav, resample
 SHARP = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
 FLAT = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]
 HARM_SKIP = {"drums", "vocals", "dialogue", "effects"}
+FLAT_KEYS = {"major": {5, 10, 3, 8, 1}, "minor": {2, 7, 0, 5, 10, 3}}  # F B♭ E♭ A♭ D♭ major; D G C F B♭ E♭ minor
+
+
+def flat_key(key: str) -> bool:
+    """Whether a key ('D minor', 'Bb major', 'F♯ minor') is written with flats: its chords are then B♭, not A♯."""
+    note, _, mode = key.strip().partition(" ")
+    if not note or note[0].upper() not in "CDEFGAB":
+        return False
+    pc = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[note[0].upper()]
+    pc += sum(1 if ch in "#♯" else -1 if ch in "b♭" else 0 for ch in note[1:])
+    return pc % 12 in FLAT_KEYS.get(mode.strip().lower() or "major", set())
 
 
 def _sum(pdir: Path, p: dict, groups: set[str] | None = None, skip: set[str] | None = None) -> np.ndarray:
@@ -75,7 +86,7 @@ def analyse(pdir: Path, p: dict) -> dict:
     trans = librosa.sequence.transition_loop(25, 0.75)
     path = librosa.sequence.viterbi(prob, trans)
     key = str((p.get("music") or {}).get("key", ""))
-    names = FLAT if ("♭" in key or "b" in key.split()[0][1:] if key else False) or key.split(" ")[0] in ("F", "D minor", "G minor") else SHARP
+    names = FLAT if flat_key(key) else SHARP
     labels = [("N" if k == 24 else names[k // 2] + ("" if k % 2 == 0 else "m")) for k in path]
     times = np.concatenate([[0.0], bt, [len(harm) / sr]])
     chords = []

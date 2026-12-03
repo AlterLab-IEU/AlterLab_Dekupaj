@@ -23,7 +23,8 @@ def _patient(fn):
 
 
 def load(pdir: Path) -> dict:
-    return json.loads(_patient(lambda: (pdir / "project.json").read_text("utf-8")))
+    """NaN and Infinity are read as null: Python writes them, but they are not JSON, and the bench could not open the project."""
+    return json.loads(_patient(lambda: (pdir / "project.json").read_text("utf-8")), parse_constant=lambda _: None)
 
 
 def save(pdir: Path, p: dict) -> None:

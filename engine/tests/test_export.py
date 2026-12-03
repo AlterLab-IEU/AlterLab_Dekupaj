@@ -100,7 +100,6 @@ def test_clips_one_file_per_named_sound(film):
 
 
 @ffmpeg
-@pytest.mark.xfail(strict=True, reason="export.py:299,374 match a row's items by row name: two rows with one name each get all of them")
 def test_two_rows_with_the_same_name_do_not_export_each_clip_twice(film):
     p = copy.deepcopy(pipeline.load(film))
     p["rows"][3]["name"] = "DOORS"  # the bed row, renamed like its neighbour

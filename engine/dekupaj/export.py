@@ -194,6 +194,15 @@ def _items(p: dict) -> list[dict]:
     return sorted(out, key=lambda i: i["start"])
 
 
+def _row_items(p: dict, r: dict, items: list[dict]) -> list[dict]:
+    """The sounds and lines of one row, by row id. By name, two rows with one name each got all of them.
+    A sound that names no row goes to the first row that has its track name."""
+    ids = {q["id"] for q in p["rows"]}
+    owner = {x["id"]: x.get("row") for x in p["events"] + p["lines"]}
+    first = next((q["id"] for q in p["rows"] if q["name"] == r["name"]), None)
+    return [i for i in items if owner.get(i["id"]) == r["id"] or (owner.get(i["id"]) not in ids and i["track"] == r["name"] and first == r["id"])]
+
+
 def _ext(path: Path, ext: str) -> Path:
     """Add the extension. with_suffix would cut 'My.Film.2024_catalog_…' back to 'My.Film'."""
     return path.with_name(path.name + ext)
@@ -303,7 +312,7 @@ def export(pdir: Path, p: dict, kind: str, fmt: str, st: dict, catalog_fmt: str 
                 z.write(f, arc)
                 stem_files[r["id"]] = arc
             else:  # clips
-                for it in [i_ for i_ in _items(p) if i_["track"] == r["name"]]:
+                for it in _row_items(p, r, _items(p)):
                     c = crop(x, it["start"], it["end"]).copy()
                     k = min(int(0.005 * SR), c.shape[1] // 2)
                     if k:
@@ -379,7 +388,7 @@ def _timelines(p: dict, rows: list[dict], stem_files: dict[str, str], base: str)
     for r in rows:
         tr = otio.schema.Track(name=r["name"], kind=otio.schema.TrackKind.Audio)
         ref = otio.schema.ExternalReference(target_url=stem_files[r["id"]], available_range=TR(RT(0, fps), RT(round(dur * real), fps)))
-        mine = [i for i in items if i["track"] == r["name"]] if r["group"] != "music" else []
+        mine = _row_items(p, r, items) if r["group"] != "music" else []
         cursor = 0
         if not mine:
             tr.append(otio.schema.Clip(name=r["name"], media_reference=ref, source_range=TR(RT(0, fps), RT(round(dur * real), fps))))

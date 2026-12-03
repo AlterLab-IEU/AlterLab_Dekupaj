@@ -109,8 +109,6 @@ def test_one_unreadable_project_does_not_hide_the_rest(bench, body):
     assert r.status_code == 200 and film.name in [p["id"] for p in r.json()]
 
 
-@pytest.mark.xfail(strict=True, reason="song.py:122 can store key_confidence NaN (silent harmonic stems); project.json then holds "
-                                       "`NaN` and GET /api/projects/{id} answers 500, so the project never opens")
 def test_a_project_with_nan_in_it_still_opens(bench):
     from dekupaj import pipeline
 

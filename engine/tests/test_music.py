@@ -82,8 +82,6 @@ def test_chords_of_a_four_chord_song(dm_song):
     assert names[:4] == ["Dm", "B♭", "F", "C"]
 
 
-@pytest.mark.xfail(strict=True, reason="practice.py:78 compares key.split(' ')[0] (the note alone) with 'D minor' / 'G minor', which can "
-                                       "never match: flat minor keys spell B♭ as A♯")
 @pytest.mark.parametrize("key", ["D minor", "G minor"])
 def test_flat_minor_keys_spell_their_chords_with_flats(dm_song, key):
     assert "B♭" in chords(dm_song, key)[1]
