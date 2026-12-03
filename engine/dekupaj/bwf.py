@@ -12,20 +12,46 @@ import numpy as np
 import soundfile as sf
 
 
+def tc_rate(fps: float) -> tuple[float, int]:
+    """(frames a second, frames counted per timecode second). 23.976 is 24000/1001 frames a second, counted in 24s."""
+    fr = int(fps + 0.5) or 25  # halves round up, as in the bench (app.js)
+    ntsc = fr * 1000 / 1001
+    return (ntsc if abs(fps - ntsc) < 0.01 else float(fps) if fps > 0 else float(fr)), fr
+
+
+def is_drop(tc: str, fps: float) -> bool:
+    """Drop-frame timecode: written with a ';', and only at 29.97 and 59.94."""
+    real, fr = tc_rate(fps)
+    return ";" in str(tc) and real != fr and fr % 30 == 0
+
+
 def tc_to_seconds(tc: str, fps: float) -> float:
-    parts = [int(p) for p in tc.replace(";", ":").split(":")]
+    """Timecode counts frames, so the seconds are frames / the real rate: 01:00:00:00 at 23.976 is 3603.6 s."""
+    real, fr = tc_rate(fps)
+    try:
+        parts = [int(x) for x in str(tc).replace(";", ":").split(":")]
+    except ValueError:
+        return 0.0
     while len(parts) < 4:
         parts.insert(0, 0)
     h, m, s, f = parts[-4:]
-    return h * 3600 + m * 60 + s + f / max(fps, 1)
+    frames = (h * 3600 + m * 60 + s) * fr + f
+    if is_drop(tc, fps):  # 2 frame numbers are skipped each minute at 29.97 (4 at 59.94), except every tenth minute
+        mins = h * 60 + m
+        frames -= fr // 15 * (mins - mins // 10)
+    return frames / real
 
 
-def seconds_to_tc(t: float, fps: float) -> str:
-    fr = int(round(fps)) or 25
-    total = int(round(t * fr))
-    f = total % fr
-    s = total // fr
-    return f"{s // 3600:02d}:{(s // 60) % 60:02d}:{s % 60:02d}:{f:02d}"
+def seconds_to_tc(t: float, fps: float, drop: bool = False) -> str:
+    real, fr = tc_rate(fps)
+    n, sep = int(t * real + 0.5), ":"
+    if drop and real != fr and fr % 30 == 0:
+        d = fr // 15
+        tens, rest = divmod(n, fr * 600 - 9 * d)
+        n += 9 * d * tens + (d * ((rest - d) // (fr * 60 - d)) if rest > d else 0)
+        sep = ";"
+    f, s = n % fr, n // fr
+    return f"{s // 3600:02d}:{(s // 60) % 60:02d}:{s % 60:02d}{sep}{f:02d}"
 
 
 def _chunk(cid: bytes, data: bytes) -> bytes:
@@ -49,12 +75,13 @@ def _bext(description: str, originator: str, ref: str, samples_since_midnight: i
     return bytes(b)
 
 
-def _ixml(project: str, scene: str, track: str, fps: float, samples_since_midnight: int, sr: int, note: str) -> bytes:
-    rate = f"{int(round(fps * 1000))}/1000" if abs(fps - round(fps)) > 1e-3 else f"{int(round(fps))}/1"
+def _ixml(project: str, scene: str, track: str, fps: float, samples_since_midnight: int, sr: int, note: str, drop: bool = False) -> bytes:
+    real, fr = tc_rate(fps)
+    rate = f"{fr}/1" if real == fr else f"{fr * 1000}/1001" if abs(real - fr * 1000 / 1001) < 1e-9 else f"{int(round(fps * 1000))}/1000"
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?><BWFXML><IXML_VERSION>1.61</IXML_VERSION>'
         f"<PROJECT>{escape(project)}</PROJECT><SCENE>{escape(scene)}</SCENE><TAKE>1</TAKE><NOTE>{escape(note)}</NOTE>"
-        f"<SPEED><MASTER_SPEED>1/1</MASTER_SPEED><TIMECODE_RATE>{rate}</TIMECODE_RATE><TIMECODE_FLAG>NDF</TIMECODE_FLAG>"
+        f"<SPEED><MASTER_SPEED>1/1</MASTER_SPEED><TIMECODE_RATE>{rate}</TIMECODE_RATE><TIMECODE_FLAG>{'DF' if drop else 'NDF'}</TIMECODE_FLAG>"
         f"<FILE_SAMPLE_RATE>{sr}</FILE_SAMPLE_RATE><AUDIO_BIT_DEPTH>24</AUDIO_BIT_DEPTH>"
         f"<TIMESTAMP_SAMPLES_SINCE_MIDNIGHT_HI>{samples_since_midnight >> 32}</TIMESTAMP_SAMPLES_SINCE_MIDNIGHT_HI>"
         f"<TIMESTAMP_SAMPLES_SINCE_MIDNIGHT_LO>{samples_since_midnight & 0xFFFFFFFF}</TIMESTAMP_SAMPLES_SINCE_MIDNIGHT_LO>"
@@ -65,7 +92,8 @@ def _ixml(project: str, scene: str, track: str, fps: float, samples_since_midnig
     return xml.encode("utf-8")
 
 
-def write_bwf(path: Path, x: np.ndarray, sr: int, *, start_seconds: float, fps: float, project: str, scene: str, track: str, note: str = "") -> Path:
+def write_bwf(path: Path, x: np.ndarray, sr: int, *, start_seconds: float, fps: float, project: str, scene: str, track: str, note: str = "",
+              drop: bool = False) -> Path:
     """x: (ch, n) float. start_seconds = where this file starts on the source's timecode clock (seconds since midnight)."""
     buf = io.BytesIO()
     sf.write(buf, np.ascontiguousarray(np.clip(x, -1, 1).T), sr, format="WAV", subtype="PCM_24")
@@ -81,7 +109,7 @@ def write_bwf(path: Path, x: np.ndarray, sr: int, *, start_seconds: float, fps: 
     for cid, data in chunks:
         if cid == b"data":
             body += _chunk(b"bext", _bext(f"{track} - {note}"[:256], "DEKUPAJ AlterLab", scene[:32], ssm, sr))
-            body += _chunk(b"iXML", _ixml(project, scene, track, fps, ssm, sr, note))
+            body += _chunk(b"iXML", _ixml(project, scene, track, fps, ssm, sr, note, drop))
         if cid not in (b"bext", b"iXML"):
             body += _chunk(cid, data)
     path.parent.mkdir(parents=True, exist_ok=True)

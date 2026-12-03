@@ -59,9 +59,50 @@ def test_timecode_at_whole_frame_rates(fps):
     assert bwf.tc_to_seconds("10:00", fps) == 10.0 and bwf.tc_to_seconds("01;00;00;00", fps) == 3600.0
 
 
-@pytest.mark.xfail(strict=True, reason="bwf.py:15-28 count frames at the nominal rate: 23.976/29.97 timecode drifts 3.6 s per hour")
 @pytest.mark.parametrize("fps, seconds, tc", [(23.976, 1000.0, "00:16:39:00"), (29.97, 600.0, "00:09:59:12"), (23.976, 3603.6, "01:00:00:00")])
 def test_timecode_at_fractional_frame_rates(fps, seconds, tc):
     """Non-drop timecode counts frames: frame number = seconds * real rate, labelled at the nominal rate."""
     assert bwf.seconds_to_tc(seconds, fps) == tc
     assert bwf.tc_to_seconds(tc, fps) == pytest.approx(seconds, abs=0.5 / fps)
+
+
+@pytest.mark.parametrize("fps, tc, frames", [(29.97, "00:00:59;29", 1799), (29.97, "00:01:00;02", 1800), (29.97, "00:10:00;00", 17982),
+                                             (29.97, "01:00:00;00", 107892), (59.94, "00:01:00;04", 3600), (59.94, "00:10:00;00", 35964)])
+def test_drop_frame_timecode(fps, tc, frames):
+    """A ';' at 29.97 or 59.94 is drop-frame: frame numbers are skipped so the clock keeps up with the wall clock."""
+    real = round(fps) * 1000 / 1001
+    assert bwf.is_drop(tc, fps)
+    assert bwf.tc_to_seconds(tc, fps) == pytest.approx(frames / real, abs=1e-9)
+    assert bwf.seconds_to_tc(frames / real, fps, drop=True) == tc
+
+
+def test_drop_frame_keeps_wall_clock_time_and_never_shows_a_skipped_number():
+    assert abs(bwf.tc_to_seconds("01:00:00;00", 29.97) - 3600.0) < 0.01  # non-drop would be 3603.6
+    real = 30000 / 1001
+    for n in range(0, 40000):  # past two ten-minute marks
+        tc = bwf.seconds_to_tc(n / real, 29.97, drop=True)
+        h, m, s, f = (int(x) for x in tc.replace(";", ":").split(":"))
+        assert not (s == 0 and f < 2 and m % 10), tc
+        assert round(bwf.tc_to_seconds(tc, 29.97) * real) == n, tc
+
+
+def test_a_semicolon_is_only_drop_frame_at_29_97_and_59_94():
+    assert not bwf.is_drop("01:00:00;00", 30.0) and not bwf.is_drop("01:00:00;00", 23.976) and not bwf.is_drop("01:00:00:00", 29.97)
+    assert bwf.tc_to_seconds("01:00:00;00", 23.976) == pytest.approx(3603.6)
+
+
+@pytest.mark.parametrize("tc", ["", "abc", "01:xx:00:00", None])
+def test_a_timecode_that_cannot_be_read_is_midnight(tc):
+    assert bwf.tc_to_seconds(tc, 25.0) == 0.0
+
+
+def test_a_23_976_file_is_stamped_where_a_23_976_session_expects_it(tmp_path):
+    """01:00:00:00 at 23.976 is 86400 frames of 2002 samples (48 kHz): the bext TimeReference a DAW spots the file by."""
+    start = bwf.tc_to_seconds("01:00:00:00", 23.976)
+    f = bwf.write_bwf(tmp_path / "a.wav", stereo(sine(440, 0.1)), 48000, start_seconds=start, fps=23.976, project="p", scene="s", track="t")
+    assert bwf.read_time_reference(f) == 86400 * 2002
+    speed = ET.fromstring(chunks(f.read_bytes())[b"iXML"].decode("utf-8")).find("SPEED")
+    assert speed.findtext("TIMECODE_RATE") == "24000/1001" and speed.findtext("TIMECODE_FLAG") == "NDF"
+    f = bwf.write_bwf(tmp_path / "b.wav", stereo(sine(440, 0.1)), 48000, start_seconds=0.0, fps=29.97, project="p", scene="s", track="t", drop=True)
+    speed = ET.fromstring(chunks(f.read_bytes())[b"iXML"].decode("utf-8")).find("SPEED")
+    assert speed.findtext("TIMECODE_RATE") == "30000/1001" and speed.findtext("TIMECODE_FLAG") == "DF"

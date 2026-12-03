@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 
 from .audio_io import SR, crop, encode, envelope, read_wav, rms_db, write_wav
-from .bwf import seconds_to_tc, tc_to_seconds, write_bwf
+from .bwf import is_drop, seconds_to_tc, tc_rate, tc_to_seconds, write_bwf
 
 BLEED_MAX = 0.4
 # name: (integrated target, true-peak ceiling dBTP, measure on dialogue only)
@@ -155,10 +155,12 @@ def render_mix(pdir: Path, p: dict, st: dict, force: set[str] | None = None) -> 
 
 
 # ---------------------------------------------------------------- helpers
-def _tc(p: dict) -> tuple[float, float]:
+def _tc(p: dict) -> tuple[float, float, bool]:
+    """Frame rate, where the file starts on the source's timecode clock (seconds), and whether that clock is drop-frame."""
     pi = p.get("picture_info") or {}
     fps = float(pi.get("fps") or 25.0)
-    return fps, tc_to_seconds(pi.get("tc_start") or "00:00:00:00", fps)
+    tc = pi.get("tc_start") or "00:00:00:00"
+    return fps, tc_to_seconds(tc, fps), is_drop(tc, fps)
 
 
 def _group_ids(p: dict) -> list[str]:
@@ -166,10 +168,10 @@ def _group_ids(p: dict) -> list[str]:
 
 
 def _bwf_or_encode(x: np.ndarray, dst_base: Path, fmt: str, p: dict, track: str, note: str, offset_s: float = 0.0) -> Path:
-    fps, start = _tc(p)
+    fps, start, drop = _tc(p)
     if fmt in ("wav", "bwf"):
         return write_bwf(Path(str(dst_base) + ".wav"), x, SR, start_seconds=start + offset_s, fps=fps,
-                         project="DEKUPAJ", scene=Path(p["name"]).stem, track=track, note=note)
+                         project="DEKUPAJ", scene=Path(p["name"]).stem, track=track, note=note, drop=drop)
     with tempfile.TemporaryDirectory() as td:
         w = Path(td) / "x.wav"
         write_wav(w, x)
@@ -344,7 +346,7 @@ def _upmix(pdir: Path, p: dict, st: dict, layout: str, loudness: str, zpath: Pat
         x = x * 10 ** ((-1.0 - peak) / 20)
         trim = f", trimmed {(-1.0 - peak):.1f} dB to stay under -1 dBFS"
         peak = -1.0
-    fps, start = _tc(p)
+    fps, start, drop = _tc(p)
     base = zpath.stem
     notes = [f"DEKUPAJ {layout} upmix of {p['name']}", f"channels (interleaved file, WAV order): {' '.join(um.wav_order(layout))}",
              f"fold-down check (ITU Lo/Ro, LFE dropped) vs the bench stereo: correlation {corr:.3f}, level {lvl:+.1f} dB", f"peak {peak:.1f} dBFS{trim}"]
@@ -357,7 +359,7 @@ def _upmix(pdir: Path, p: dict, st: dict, layout: str, loudness: str, zpath: Pat
         z.write(f, f.name)
         for i, c in enumerate(names):
             m = write_bwf(Path(td) / f"{base}.{c}.wav", np.stack([x[i], x[i]])[:1], SR, start_seconds=start, fps=fps,
-                          project="DEKUPAJ", scene=Path(p["name"]).stem, track=c, note=f"{layout} {c}")
+                          project="DEKUPAJ", scene=Path(p["name"]).stem, track=c, note=f"{layout} {c}", drop=drop)
             z.write(m, f"mono/{m.name}")
         z.writestr("READ_ME.txt", "\n".join(notes) + "\n")
     return zpath
@@ -367,21 +369,22 @@ def _upmix(pdir: Path, p: dict, st: dict, layout: str, loudness: str, zpath: Pat
 def _timelines(p: dict, rows: list[dict], stem_files: dict[str, str], base: str) -> dict[str, bytes]:
     import opentimelineio as otio
 
-    fps, start = _tc(p)
+    fps, start, drop = _tc(p)
+    real = tc_rate(fps)[0]  # frame numbers come from the real rate (24000/1001), the timeline is labelled with the file's own (23.976)
     RT, TR = otio.opentime.RationalTime, otio.opentime.TimeRange
     dur = p["duration"]
     tl = otio.schema.Timeline(name=f"{base} · DEKUPAJ")
-    tl.global_start_time = RT(round(start * fps), fps)
+    tl.global_start_time = RT(round(start * real), fps)
     items = _items(p)
     for r in rows:
         tr = otio.schema.Track(name=r["name"], kind=otio.schema.TrackKind.Audio)
-        ref = otio.schema.ExternalReference(target_url=stem_files[r["id"]], available_range=TR(RT(0, fps), RT(round(dur * fps), fps)))
+        ref = otio.schema.ExternalReference(target_url=stem_files[r["id"]], available_range=TR(RT(0, fps), RT(round(dur * real), fps)))
         mine = [i for i in items if i["track"] == r["name"]] if r["group"] != "music" else []
         cursor = 0
         if not mine:
-            tr.append(otio.schema.Clip(name=r["name"], media_reference=ref, source_range=TR(RT(0, fps), RT(round(dur * fps), fps))))
+            tr.append(otio.schema.Clip(name=r["name"], media_reference=ref, source_range=TR(RT(0, fps), RT(round(dur * real), fps))))
         for it in mine:
-            a, b = round(it["start"] * fps), round(it["end"] * fps)
+            a, b = round(it["start"] * real), round(it["end"] * real)
             a = max(a, cursor)
             if b <= a:
                 continue
@@ -449,7 +452,7 @@ def _subtitles(p: dict, path: Path, fmt: str) -> Path:
 
 
 def _cues(pdir: Path, p: dict, path: Path) -> Path:
-    fps, start = _tc(p)
+    fps, start, drop = _tc(p)
     music_rows = [r for r in p["rows"] if r["group"] not in ("dialogue", "effects")]
     audio = {r["id"]: read_wav(pdir / r["file"]) for r in music_rows}
     buf = io.StringIO()
@@ -459,7 +462,7 @@ def _cues(pdir: Path, p: dict, path: Path) -> Path:
         lv = sorted(((rms_db(crop(audio[r["id"]], c["t0"], c["t1"])), r["name"]) for r in music_rows), reverse=True)
         heard = ", ".join(nm for db, nm in lv if db > lv[0][0] - 15)[:200] if lv else ""
         d = c["t1"] - c["t0"]
-        w.writerow([f"1M{i}", seconds_to_tc(start + c["t0"], fps), seconds_to_tc(start + c["t1"], fps), seconds_to_tc(d, fps),
+        w.writerow([f"1M{i}", seconds_to_tc(start + c["t0"], fps, drop), seconds_to_tc(start + c["t1"], fps, drop), seconds_to_tc(d, fps, drop),
                     round(d, 2), heard, "", "", "", "BI/BV/VI?"])
     path.write_text(buf.getvalue(), "utf-8-sig")
     return path
@@ -475,17 +478,17 @@ def _catalog_csv(p: dict) -> str:
 
 
 def _catalog(p: dict, path: Path, fmt: str) -> Path:
-    fps, start = _tc(p)
-    tc = lambda t: seconds_to_tc(start + t, fps)  # noqa: E731
+    fps, start, drop = _tc(p)
+    tc = lambda t: seconds_to_tc(start + t, fps, drop)  # noqa: E731
     if fmt == "json":
         path = _ext(path, ".json")
-        path.write_text(json.dumps({"file": p["name"], "duration": p["duration"], "timecode_start": seconds_to_tc(start, fps), "fps": fps,
+        path.write_text(json.dumps({"file": p["name"], "duration": p["duration"], "timecode_start": seconds_to_tc(start, fps, drop), "fps": fps,
                                     "tracks": [{"group": r["group"], "name": r["name"], "level_db": r["level"]} for r in p["rows"]],
                                     "speakers": [{k: s[k] for k in ("id", "name", "f0")} for s in p.get("speakers", [])],
                                     "music_cues": p.get("cues", []), "items": _items(p)}, indent=1, ensure_ascii=False), "utf-8")
     elif fmt == "md":
         path = _ext(path, ".md")
-        L = [f"# {p['name']}", "", f"Timecode {tc(0)} · length {seconds_to_tc(p['duration'], fps)} @ {fps:g} fps · {len(p['rows'])} tracks · "
+        L = [f"# {p['name']}", "", f"Timecode {tc(0)} · length {seconds_to_tc(p['duration'], fps, drop)} @ {fps:g} fps · {len(p['rows'])} tracks · "
              f"{len([e for e in p['events'] if e.get('group') != 'dialogue'])} effects · {len(p['lines'])} lines", ""]
         for g in _group_ids(p):
             rs = [r for r in p["rows"] if r["group"] == g]

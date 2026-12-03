@@ -149,13 +149,24 @@ function exportState() {
 }
 
 /* ---------------- timecode and view ---------------- */
-let FPS = 25, TC0 = 0;
+let FPS = 25, TC0 = 0, DROP = false;
 const V = { t0: 0, dur: 1 };
-function tcToSec(tc, fps) { const m = String(tc || "").match(/(\d+)[:;](\d+)[:;](\d+)[:;.](\d+)/); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / fps : 0; }
+// timecode counts frames: 23.976 is 24000/1001 frames a second, counted in 24s (same arithmetic as dekupaj/bwf.py)
+function tcRate(fps) { const fr = Math.round(fps) || 25, ntsc = fr * 1000 / 1001; return [Math.abs(fps - ntsc) < 0.01 ? ntsc : fps > 0 ? fps : fr, fr]; }
+function isDrop(tc, fps) { const [real, fr] = tcRate(fps); return String(tc || "").includes(";") && real !== fr && fr % 30 === 0; }  // 29.97 and 59.94, written with a ;
+function tcToSec(tc, fps) {
+  const m = String(tc || "").match(/(\d+)[:;](\d+)[:;](\d+)[:;.](\d+)/), [real, fr] = tcRate(fps);
+  if (!m) return 0;
+  let f = ((+m[1]) * 3600 + (+m[2]) * 60 + (+m[3])) * fr + (+m[4]);
+  if (isDrop(tc, fps)) { const mins = (+m[1]) * 60 + (+m[2]); f -= fr / 15 * (mins - Math.floor(mins / 10)); }
+  return f / real;
+}
 function tc(t) {
-  const f = Math.max(0, Math.round((TC0 + t) * FPS)), fr = Math.round(FPS);
-  const ff = f % fr, s = Math.floor(f / fr), p2 = (n) => String(n).padStart(2, "0");
-  return `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}:${p2(ff)}`;
+  const [real, fr] = tcRate(FPS), p2 = (n) => String(n).padStart(2, "0");
+  let f = Math.max(0, Math.round((TC0 + t) * real));
+  if (DROP) { const d = fr / 15, per10 = fr * 600 - 9 * d, rest = f % per10; f += 9 * d * Math.floor(f / per10) + (rest > d ? d * Math.floor((rest - d) / (fr * 60 - d)) : 0); }
+  const ff = f % fr, s = Math.floor(f / fr);
+  return `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}${DROP ? ";" : ":"}${p2(ff)}`;
 }
 function fmtDur(s) { if (!s) return "–"; const m = Math.floor(s / 60); return m ? `${m}m ${Math.round(s % 60)}s` : `${s.toFixed(1)}s`; }
 const tx = (t, w) => ((t - V.t0) / V.dur) * w;
@@ -181,7 +192,7 @@ async function openProject(id) {
   for (const e of p.events) timing.set(e.id, e);
   for (const l of p.lines) timing.set(l.id, l);
   const pi = p.picture_info || {};
-  FPS = +pi.fps || 25; TC0 = tcToSec(pi.tc_start, FPS);
+  FPS = +pi.fps || 25; TC0 = tcToSec(pi.tc_start, FPS); DROP = isDrop(pi.tc_start, FPS);
   V.t0 = 0; V.dur = p.duration;
   $("#projects").hidden = true; $("#bench").hidden = false; $("#benchNav").hidden = false;
   $("#projName").textContent = p.name;

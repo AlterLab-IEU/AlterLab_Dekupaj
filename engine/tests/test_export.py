@@ -130,7 +130,18 @@ def test_timeline_starts_at_the_source_timecode(tmp_path):
 
 
 @ffmpeg
-@pytest.mark.xfail(strict=True, reason="export.py:369 + bwf.tc_to_seconds: a 23.976 source at 01:00:00:00 exports as 00:59:56:10 (86 frames early)")
 def test_timeline_start_at_23_976(tmp_path):
     otio, z, tl = timeline(tmp_path, 23.976, "01:00:00:00")
     assert otio.opentime.to_timecode(tl.global_start_time, 23.976, drop_frame=False) == "01:00:00:00"
+
+
+@pytest.mark.parametrize("fps, tc, at, shows", [(23.976, "01:00:00:00", 3603.6, "02:00:00:00"), (29.97, "01:00:00:00", 3603.6, "02:00:00:00"),
+                                                (29.97, "01:00:00;00", 3600.0, "02:00:00;00"), (25.0, "10:00:00:00", 3600.0, "11:00:00:00")])
+def test_the_catalog_keeps_time_an_hour_in(tmp_path, fps, tc, at, shows):
+    """An hour of picture later the catalog still reads the picture's own timecode (it used to run 3.6 s ahead at 23.976)."""
+    pdir = make_project(tmp_path, pid=f"p{fps}", fps=fps, tc=tc)
+    p = copy.deepcopy(pipeline.load(pdir))
+    p["events"][0].update(t0=at, t1=at + 1.0)
+    cat = json.loads(ex.export(pdir, p, "catalog", "wav", {}, catalog_fmt="json").read_text("utf-8"))
+    assert cat["timecode_start"] == tc
+    assert f"| {shows} |" in ex.export(pdir, p, "catalog", "wav", {}, catalog_fmt="md").read_text("utf-8")  # the table of sounds

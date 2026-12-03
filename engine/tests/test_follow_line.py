@@ -1,20 +1,11 @@
 """The playing transcript line is followed inside the side panel and the page never moves.
 
-Runs the real bench page from engine/web in Chromium with no engine behind it (the API answers 404).
-    pip install pytest playwright && playwright install chromium && pytest engine/tests/test_follow_line.py
-DEKUPAJ_CHROMIUM=<path> uses an existing Chromium instead of Playwright's own.
+Runs the real bench page from engine/web in Chromium with no engine behind it (the `url` and `browser` fixtures in conftest.py).
 """
-import functools
-import http.server
-import os
-import threading
-from pathlib import Path
-
 import pytest
 
-sync_api = pytest.importorskip("playwright.sync_api")
+pytest.importorskip("playwright.sync_api")
 
-WEB = Path(__file__).resolve().parents[1] / "web"
 LINES = 80
 SIZES = [(2560, 1300), (1728, 1084), (1440, 860), (1280, 720), (800, 700)]
 
@@ -45,34 +36,6 @@ async (lines) => {
   return out;
 }
 """
-
-
-class _Web(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *a):
-        pass
-
-    def send_error(self, code, message=None, explain=None):  # no engine: the page's API calls get an empty JSON 404
-        self.send_response(404)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", "2")
-        self.end_headers()
-        self.wfile.write(b"{}")
-
-
-@pytest.fixture(scope="module")
-def url():
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Web, directory=str(WEB)))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{srv.server_address[1]}/"
-    srv.shutdown()
-
-
-@pytest.fixture(scope="module")
-def browser():
-    with sync_api.sync_playwright() as pw:
-        br = pw.chromium.launch(executable_path=os.environ.get("DEKUPAJ_CHROMIUM") or None)
-        yield br
-        br.close()
 
 
 def bench(browser, url, size, video):

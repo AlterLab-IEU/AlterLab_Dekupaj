@@ -5,9 +5,12 @@ another copy of the engine.
 """
 from __future__ import annotations
 
+import functools
+import http.server
 import json
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -142,3 +145,37 @@ def bench(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(server, "PROJECTS", tmp_path / "projects")
     monkeypatch.setattr(server, "library", Library(tmp_path / "library"))
     return server, TestClient(server.app, base_url="http://127.0.0.1:8790", raise_server_exceptions=False)
+
+
+# ------------------------------------------------------------------ the bench page in Chromium, with no engine behind it
+class _Web(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send_error(self, code, message=None, explain=None):  # no engine: the page's API calls get an empty JSON 404
+        self.send_response(404)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"{}")
+
+
+@pytest.fixture(scope="module")
+def url():
+    """engine/web served as static files."""
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Web, directory=str(ENGINE / "web")))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_address[1]}/"
+    srv.shutdown()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    """Chromium through Playwright (pip install playwright && playwright install chromium).
+    DEKUPAJ_CHROMIUM=<path> uses an existing Chromium instead of Playwright's own.
+    One per module, not per session: Playwright keeps an event loop running, and other tests call asyncio.run()."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    with sync_api.sync_playwright() as pw:
+        br = pw.chromium.launch(executable_path=os.environ.get("DEKUPAJ_CHROMIUM") or None)
+        yield br
+        br.close()
