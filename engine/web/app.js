@@ -616,7 +616,7 @@ function seek(t) {
 function audition(rowId, t0, t1) { A.audition = rowId; play(Math.max(0, t0 - 0.05)); A.stopAt = t1 + 0.05; }
 $("#playBtn").addEventListener("click", () => (A.playing ? pause() : play()));
 document.addEventListener("keydown", (e) => {
-  if ($("#bench").hidden || e.target.matches("input, select, textarea")) return;
+  if ($("#bench").hidden || e.target.matches("input, select, textarea") || e.target.closest("dialog")) return;  // a dialog keeps its own keys
   if (e.code === "Space") { e.preventDefault(); A.playing ? pause() : play(); }
   else if (e.key === "Home") seek(0);
   else if (e.key === "ArrowLeft") seek(pos() - (e.shiftKey ? 5 : 1 / FPS));

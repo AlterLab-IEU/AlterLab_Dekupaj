@@ -308,7 +308,8 @@ dialog menu { display: flex; justify-content: flex-end; gap: 12px; padding: 0; m
 .deck.tools .mod { display: flex; align-items: center; gap: 10px; padding-left: 18px; border-left: 1px solid rgba(0,0,0,.18); box-shadow: -1px 0 0 rgba(255,255,255,.6); }
 .deck.tools .mod:first-child { padding-left: 0; border: 0; box-shadow: none; }
 .deck.tools .mlabel { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 9.5px; letter-spacing: .2em; }
-.deck.tools .mlabel [lang=ja] { margin: 6px 0 0; }
+/* the label is turned to read bottom to top; turn the Japanese back so it stands upright and reads top to bottom */
+.deck.tools .mlabel [lang=ja] { margin: 6px 0 0; transform: rotate(180deg); }
 .mod.iso #isoText { width: 300px; }
 .mod.iso #isoRow { max-width: 210px; }
 .mm-k { font: italic 500 9.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--engrave-dim); }
