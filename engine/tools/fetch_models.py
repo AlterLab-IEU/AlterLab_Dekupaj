@@ -18,27 +18,16 @@ sys.path.insert(0, str(ROOT))
 M = ROOT / "models"
 TP = ROOT / "third_party"
 
-FILES = [  # (where, url)
-    (M / "bandit" / "checkpoint-multi.ckpt", "https://zenodo.org/records/12701995/files/checkpoint-multi.ckpt?download=1"),
-    (M / "diar" / "nemo_en_titanet_large.onnx",
-     "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/nemo_en_titanet_large.onnx"),
-    (M / "diar" / "seg.tar.bz2",
-     "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2"),
-]
+WHERE = [M / "bandit" / "checkpoint-multi.ckpt", M / "diar" / "nemo_en_titanet_large.onnx", M / "diar" / "seg.tar.bz2"]  # tools/pins.py FILES, in order
 REPOS = {"bandit-v2": ("kwatcharasupat/bandit-v2", "d5563d9031e95fdaa3e5a73d5020b9a0df61adb6"),
          "TIGER": ("JusperLee/TIGER", "9f18d4a10a7137e1ce8052cfb62215179f1287b6")}
-HF = ["openai/whisper-large-v3-turbo", "laion/clap-htsat-unfused", "MIT/ast-finetuned-audioset-10-10-0.4593", "mispeech/ced-base",
-      "microsoft/wavlm-base-plus-sv", "JusperLee/TIGER-speech", "JusperLee/DBS-TIGER-DnR",
-      "audeering/wav2vec2-large-robust-24-ft-age-gender", "facebook/wav2vec2-base-960h"]
-# AudioSep's text encoder. Its code loads it by this name at the first isolate, which fails once the engine runs offline.
-# Fetched file by file: snapshot_download cannot get the weights of a renamed repository (now FacebookAI/roberta-base).
-ROBERTA = ("roberta-base", ["config.json", "vocab.json", "merges.txt", "tokenizer.json", "tokenizer_config.json", "model.safetensors"])
 ROFORMERS = ["roformer-model-bs-roformer-vocals-revive-v3e-by-unwa", "roformer-model-bs-roformer-mvsep-mega-53-stems",
              "roformer-model-bs-roformer-sw-by-jarredou", "roformer-model-bs-roformer-karaoke-by-becruily",
              "roformer-model-bs-roformer-dereverb-by-anvuew-sdr-22-5050"]
 
 
 from tools.dl import say  # noqa: E402  one print lock for every thread
+from tools.pins import AUDIOSEP, DEEPFILTER, DEEPFILTER_BUILDS, DRUMSEP, FILES, HF, ROBERTA, point_main_at  # noqa: E402  a commit or a checksum for every download
 
 
 def size(p: Path) -> str:
@@ -46,19 +35,19 @@ def size(p: Path) -> str:
     return f"{n / 2 ** 20:,.0f} MB"
 
 
-def fetch(where: Path, url: str):
+def fetch(where: Path, url: str, nbytes: int, sha256: str):
     from tools.dl import fetch as dl
-    dl(url, where)  # an existing file is checked against the server's size first
+    dl(url, where, sha256=sha256, size=nbytes)  # an existing file is kept when its size is the pinned one
 
 
 def lane_files():
-    for where, url in FILES:
-        fetch(where, url)
+    for where, (url, (nbytes, sha)) in zip(WHERE, FILES.items(), strict=True):
+        fetch(where, url, nbytes, sha)
         say("ok ", where.relative_to(ROOT), size(where))
     seg = M / "diar" / "sherpa-onnx-pyannote-segmentation-3-0"
     if not seg.exists():
         with tarfile.open(M / "diar" / "seg.tar.bz2") as t:
-            t.extractall(M / "diar")
+            t.extractall(M / "diar", filter="data")
     for name, (repo, sha) in REPOS.items():
         where = TP / name
         if not where.exists():
@@ -68,24 +57,22 @@ def lane_files():
                 z.extractall(where.parent)
             (where.parent / top).rename(where)
         say("ok ", where.relative_to(ROOT))
-    DF = "https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/deep-filter-0.5.6-"
-    arch = platform.machine().lower()
-    asset = {("Windows", "amd64"): "x86_64-pc-windows-msvc.exe", ("Darwin", "arm64"): "aarch64-apple-darwin", ("Darwin", "x86_64"): "x86_64-apple-darwin",
-             ("Linux", "x86_64"): "x86_64-unknown-linux-musl", ("Linux", "aarch64"): "aarch64-unknown-linux-gnu"}.get((platform.system(), arch))
+    build = DEEPFILTER_BUILDS.get((platform.system(), platform.machine().lower()))
     exe = ROOT / "tools" / "bin" / ("deep-filter.exe" if platform.system() == "Windows" else "deep-filter")
-    if asset and not exe.exists():
-        fetch(exe, DF + asset)
+    if build and not exe.exists():
+        fetch(exe, DEEPFILTER + build[0], build[1], build[2])
         exe.chmod(0o755)
     say("ok " if exe.exists() else "!! ", "tools/bin/" + exe.name)
 
 
 def lane_hf():
     from huggingface_hub import hf_hub_download, snapshot_download
-    hf_hub_download("Eddycrack864/Drumsep", "modelo_final.th", local_dir=str(M / "drumsep"))
+    hf_hub_download(DRUMSEP[0], DRUMSEP[2], revision=DRUMSEP[1], local_dir=str(M / "drumsep"))
     say("ok  models/drumsep", size(M / "drumsep"))
-    for rid in HF:
+    for rid, sha in HF.items():
         say("@@ get", rid)
-        snapshot_download(rid, allow_patterns=["*.json", "*.safetensors", "*.txt", "*.model", "*.py", "*.bin"] if "TIGER" not in rid else None)
+        snapshot_download(rid, revision=sha, allow_patterns=["*.json", "*.safetensors", "*.txt", "*.model", "*.py", "*.bin"] if "TIGER" not in rid else None)
+        point_main_at(rid, sha)
         say("ok ", rid)
 
 
@@ -110,14 +97,16 @@ def roformer(slug):
 
 def lane_audiosep():
     from huggingface_hub import hf_hub_download, snapshot_download
+    # Fetched file by file: snapshot_download cannot get the weights of a renamed repository.
     say("@@ get", ROBERTA[0])
-    for name in ROBERTA[1]:
-        hf_hub_download(ROBERTA[0], name)
+    for name in ROBERTA[2]:
+        hf_hub_download(ROBERTA[0], name, revision=ROBERTA[1])
+    point_main_at(ROBERTA[0], ROBERTA[1])
     say("ok ", ROBERTA[0])
     asep = TP / "AudioSep"
     if not (asep / "checkpoint" / "audiosep_base_4M_steps.ckpt").exists():
         say("@@ get", "AudioSep")
-        snapshot_download("Audio-AGI/AudioSep", repo_type="space", local_dir=str(asep))
+        snapshot_download(AUDIOSEP[0], repo_type="space", revision=AUDIOSEP[1], local_dir=str(asep))
     fac = asep / "models" / "CLAP" / "open_clip" / "factory.py"
     t = fac.read_text(encoding="utf-8")
     if "position_ids" not in t:  # newer transformers keep no position_ids buffer in RoBERTa
