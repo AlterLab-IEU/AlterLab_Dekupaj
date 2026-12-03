@@ -119,7 +119,7 @@ def tempo_and_key(drums: np.ndarray, harm: np.ndarray) -> dict:
     chroma = librosa.feature.chroma_cqt(y=yh, sr=22050).mean(1)
     best = max(((float(np.corrcoef(chroma, np.roll(prof, k))[0, 1]), NOTE[k] + (" major" if q == 0 else " minor"))
                 for q, prof in enumerate((KS_MAJ, KS_MIN)) for k in range(12)))
-    return {"bpm": round(float(tempo), 2), "key": best[1], "key_confidence": round(best[0], 2),
+    return {"bpm": round(float(tempo), 2), "key": best[1], "key_confidence": round(best[0], 2) if np.isfinite(best[0]) else 0.0,
             "beats": [round(float(b), 3) for b in beats]}
 
 

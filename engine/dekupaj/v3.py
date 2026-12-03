@@ -52,6 +52,7 @@ def estimate_bpm(env: np.ndarray, fps: float, lo: float = 60.0, hi: float = 200.
             break
         y0, y1, y2 = ac[i - 1], ac[i], ac[i + 1]
         d = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2) if (y0 - 2 * y1 + y2) != 0 else 0.0
+        d = max(-0.5, min(0.5, d))  # the peak is in this bin; a flat top would send the step anywhere (even to a tempo of 0)
         L = (i + d) / fps / k
     return round(60.0 / L, 2)
 

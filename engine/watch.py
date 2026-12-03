@@ -36,8 +36,8 @@ def main() -> None:
     ap.add_argument("--kinds", default="stems,me,timeline,subtitles,cues,catalog")
     a = ap.parse_args()
     inbox, outbox = Path(a.inbox), Path(a.outbox)
-    done_dir = inbox / "_done"
-    for d in (inbox, outbox, done_dir):
+    done_dir, failed_dir = inbox / "_done", inbox / "_failed"
+    for d in (inbox, outbox, done_dir, failed_dir):
         d.mkdir(parents=True, exist_ok=True)
     kinds = [k.strip() for k in a.kinds.split(",") if k.strip()]
     pending: dict[str, Path] = {}
@@ -51,7 +51,8 @@ def main() -> None:
         for pid, f in list(pending.items()):
             p = call(f"/api/projects/{pid}")
             if p["status"] == "error":
-                print(f"FAILED {f.name}: {p.get('error')}")
+                print(f"FAILED {f.name}: {p.get('error')}  (moved to {failed_dir.name}/)")
+                shutil.move(str(f), failed_dir / f.name)  # left in the inbox it would be queued again on every pass
                 pending.pop(pid)
             elif p["status"] == "ready":
                 dest = outbox / f.stem

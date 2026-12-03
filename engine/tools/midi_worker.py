@@ -1,9 +1,22 @@
 """Runs inside .venv-midi (Basic Pitch + ONNX Runtime + pretty_midi + librosa).  python -I midi_worker.py job.json"""
 import json
 import sys
+import unicodedata
 from pathlib import Path
 
 import numpy as np
+
+
+def midi_name(name: str) -> str:
+    """A track name the MIDI writer can store: MIDI text is Latin-1. What does not fit loses its accent (Ş -> S, ı -> i)."""
+    out = []
+    for ch in name:
+        try:
+            ch.encode("latin-1")
+            out.append(ch)
+        except UnicodeEncodeError:
+            out.append(unicodedata.normalize("NFKD", ch.replace("ı", "i")).encode("ascii", "ignore").decode() or "?")
+    return "".join(out)
 
 
 def drums(wav: str, note: int, name: str, bpm: float):
@@ -37,6 +50,7 @@ def main(job_path: str) -> None:
     multi = pretty_midi.PrettyMIDI(initial_tempo=bpm)
     report = {}
     for t in job["tracks"]:
+        t["name"] = midi_name(t["name"])
         if t.get("notes"):
             inst = pretty_midi.Instrument(program=int(t["program"]), name=t["name"])
             for s0, s1, pitch, vel in t["notes"]:
