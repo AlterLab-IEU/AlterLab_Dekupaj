@@ -30,6 +30,7 @@ below are non-commercial, research-only, or have no stated licence.
 | CED base | sound names | huggingface.co/mispeech/ced-base | Apache-2.0 |
 | CLAP htsat unfused (LAION) | sound names, song/film vote | huggingface.co/laion/clap-htsat-unfused | Apache-2.0 |
 | AudioSep | type-to-isolate | huggingface.co/spaces/Audio-AGI/AudioSep | MIT |
+| RoBERTa base (FacebookAI) | text encoder inside AudioSep | huggingface.co/FacebookAI/roberta-base | MIT |
 | DeepFilterNet 3 | dialogue noise row | github.com/Rikorose/DeepFilterNet | MIT / Apache-2.0 |
 | torchcrepe | sung pitch, vocal MIDI | pypi torchcrepe | MIT |
 | Basic Pitch (Spotify) | MIDI | pypi basic-pitch | Apache-2.0 |

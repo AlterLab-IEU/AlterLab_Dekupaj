@@ -30,6 +30,9 @@ REPOS = {"bandit-v2": ("kwatcharasupat/bandit-v2", "d5563d9031e95fdaa3e5a73d5020
 HF = ["openai/whisper-large-v3-turbo", "laion/clap-htsat-unfused", "MIT/ast-finetuned-audioset-10-10-0.4593", "mispeech/ced-base",
       "microsoft/wavlm-base-plus-sv", "JusperLee/TIGER-speech", "JusperLee/DBS-TIGER-DnR",
       "audeering/wav2vec2-large-robust-24-ft-age-gender", "facebook/wav2vec2-base-960h"]
+# AudioSep's text encoder. Its code loads it by this name at the first isolate, which fails once the engine runs offline.
+# Fetched file by file: snapshot_download cannot get the weights of a renamed repository (now FacebookAI/roberta-base).
+ROBERTA = ("roberta-base", ["config.json", "vocab.json", "merges.txt", "tokenizer.json", "tokenizer_config.json", "model.safetensors"])
 ROFORMERS = ["roformer-model-bs-roformer-vocals-revive-v3e-by-unwa", "roformer-model-bs-roformer-mvsep-mega-53-stems",
              "roformer-model-bs-roformer-sw-by-jarredou", "roformer-model-bs-roformer-karaoke-by-becruily",
              "roformer-model-bs-roformer-dereverb-by-anvuew-sdr-22-5050"]
@@ -106,7 +109,11 @@ def roformer(slug):
 
 
 def lane_audiosep():
-    from huggingface_hub import snapshot_download
+    from huggingface_hub import hf_hub_download, snapshot_download
+    say("@@ get", ROBERTA[0])
+    for name in ROBERTA[1]:
+        hf_hub_download(ROBERTA[0], name)
+    say("ok ", ROBERTA[0])
     asep = TP / "AudioSep"
     if not (asep / "checkpoint" / "audiosep_base_4M_steps.ckpt").exists():
         say("@@ get", "AudioSep")
