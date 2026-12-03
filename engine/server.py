@@ -119,9 +119,8 @@ def _peaks_thumb(p, n=80):
 def list_projects():
     out = []
     for d in sorted(PROJECTS.iterdir(), key=lambda d: d.stat().st_mtime, reverse=True):
-        f = d / "project.json"
-        if f.exists():
-            p = json.loads(f.read_text("utf-8"))
+        if (d / "project.json").exists():
+            p = pipeline.load(d)
             out.append({k: p.get(k) for k in ("id", "name", "created", "duration", "status", "stage", "progress", "error", "has_video", "elapsed")}
                        | {"counts": {"rows": len(p.get("rows", [])), "effects": len([e for e in p.get("events", []) if e.get("group") != "dialogue"]),
                                      "lines": len(p.get("lines", [])), "voices": len(p.get("speakers", []))}}
@@ -694,9 +693,8 @@ def _alive(pid) -> bool:
 
 def _requeue() -> None:
     for d in PROJECTS.iterdir():
-        f = d / "project.json"
-        if f.exists():
-            p = json.loads(f.read_text("utf-8"))
+        if (d / "project.json").exists():
+            p = pipeline.load(d)
             if p.get("status") == "queued" or (p.get("status") == "processing" and not _alive(p.get("pid"))):
                 jobs.put(p["id"])
 

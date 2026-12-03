@@ -20,19 +20,10 @@ from . import dialogue, engines, models, naming
 from .gpu import GB, retry_oom, used_gb
 from .audio_io import FFMPEG, FFPROBE, SR, crop, decode, envelope, peaks, probe, resample, rms_db, to_mono, write_preview, write_wav
 from .events import describe_music, detect_events
+from .store import load, save  # noqa: F401  project.json; also used as pipeline.load / pipeline.save
 
 GROUPS = [("music", "MUSIC"), ("dialogue", "DIALOGUE"), ("effects", "EFFECTS")]
 VOICE_PROMPTS = ["someone speaking dialogue in a film", "a singer singing a melody", "a choir singing", "a crowd chanting"]
-
-
-def load(pdir: Path) -> dict:
-    return json.loads((pdir / "project.json").read_text("utf-8"))
-
-
-def save(pdir: Path, p: dict) -> None:
-    tmp = pdir / "project.json.tmp"
-    tmp.write_text(json.dumps(p, indent=1), "utf-8")
-    tmp.replace(pdir / "project.json")
 
 
 def picture_info(src: Path) -> dict:
@@ -99,6 +90,7 @@ def run(pdir: Path, library, settings: dict | None = None) -> dict:
     t_start = time.time()
     timing: dict[str, float] = {}
     last: list = [time.time(), None]
+    ticked = [0.0]  # when tick last wrote project.json
 
     def log(msg: str) -> None:
         line = f"[{time.time() - t_start:6.1f}s] {msg}"
@@ -124,7 +116,12 @@ def run(pdir: Path, library, settings: dict | None = None) -> dict:
             raise RuntimeError("cancelled")
         if last[1]:
             p.update(stage=f"{last[1]} · {done}/{total}")
-            save(pdir, p)
+            if time.time() - ticked[0] >= 1.0:  # the bench polls once a second; one write per chunk is hundreds per song
+                ticked[0] = time.time()
+                try:
+                    save(pdir, p)
+                except OSError:  # a progress line that could not be written must not fail the split
+                    pass
 
     engines.TICK = tick
     try:
