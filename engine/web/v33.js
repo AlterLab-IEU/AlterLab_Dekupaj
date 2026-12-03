@@ -1,5 +1,5 @@
 /* DEKUPAJ v3.3 — library UI pass: numbered rows, mode tags, peak strips, filter keys, folded errors. */
-const LIB = { all: [], filter: "all", q: "" };
+const LIB = { all: [], filter: "all", q: "", down: false };
 
 function libKind(p) {
   if (p.status === "error") return p.error === "cancelled" ? "cancelled" : "failed";
@@ -48,38 +48,83 @@ function libRow(p, n) {
     kind === "busy" ? h("div", { class: "bar" }, h("i", { style: `width:${Math.round((p.progress || 0) * 100)}%` })) : null,
     kind === "failed" && p.error ? libErr(p) : null);
 }
+/* The list is polled once a second while a job runs. Rows, keys and the filter field are updated in place, never rebuilt,
+   so keyboard focus, an open error panel, a half-typed filter and a running upload all survive the poll. */
 function libBar() {
   let bar = $("#libBar");
   if (!bar) {
-    bar = h("div", { id: "libBar", class: "libbar", role: "toolbar", "aria-label": "Filter projects" });
+    bar = h("div", { id: "libBar", class: "libbar", role: "toolbar", "aria-label": "Filter projects" },
+      h("input", { id: "libQ", class: "screen-input", type: "search", placeholder: "filter by name…", "aria-label": "Filter projects by name", value: LIB.q,
+        oninput: (e) => { LIB.q = e.target.value; libRender(); } }));
     $("#plist").before(bar);
   }
   const n = (k) => LIB.all.filter((p) => k === "all" || libKind(p) === k).length;
   const keys = ["all", "song", "film", "failed"].filter((k) => k === "all" || n(k));
   if (!keys.includes(LIB.filter)) LIB.filter = "all";
-  bar.replaceChildren(...keys.map((k) => h("button", { type: "button", class: "key tg", "aria-pressed": String(LIB.filter === k),
-    onclick: () => { LIB.filter = k; libRender(); } }, h("i", { class: "led" }), `${k} `, h("b", {}, String(n(k))))),
-  h("input", { id: "libQ", class: "screen-input", type: "search", placeholder: "filter by name…", "aria-label": "Filter projects by name", value: LIB.q,
-    oninput: (e) => { LIB.q = e.target.value; libRender(true); } }));
+  for (const b of bar.querySelectorAll("button")) if (!keys.includes(b.dataset.k)) b.remove();
+  let prev = null;
+  for (const k of keys) {
+    let b = bar.querySelector(`button[data-k="${k}"]`);
+    if (!b) {
+      b = h("button", { type: "button", class: "key tg", "data-k": k, onclick: () => { LIB.filter = k; libRender(); } }, h("i", { class: "led" }), `${k} `, h("b", {}));
+      bar.insertBefore(b, prev ? prev.nextSibling : bar.firstChild);
+    }
+    b.setAttribute("aria-pressed", String(LIB.filter === k));
+    if (b.lastChild.textContent !== String(n(k))) b.lastChild.textContent = String(n(k));
+    prev = b;
+  }
 }
-function libRender(keepBar) {
-  if (!keepBar) libBar();
-  else for (const b of document.querySelectorAll("#libBar button")) b.setAttribute("aria-pressed", String(b.textContent.startsWith(LIB.filter + " ")));
-  const ul = $("#plist"); ul.replaceChildren();
-  const q = LIB.q.trim().toLowerCase();
+// what a row shows, apart from its number and the stage and percentage of a running job (those are written into the row in place)
+function libSig(p) {
+  const c = p.counts || {}, busy = libKind(p) === "busy";
+  return JSON.stringify([p.name, p.status, busy ? "" : p.stage, p.error, p.mode, p.quick, p.duration, p.elapsed, p.created, c.rows, c.voices, c.lines, c.effects, (p.peaks || []).length]);
+}
+function libTick(li, p, n) {
+  const pn = li.querySelector(".pn"), num = String(n).padStart(2, "0");
+  if (pn && pn.textContent !== num) pn.textContent = num;
+  if (libKind(p) !== "busy") return;
+  const meta = li.querySelector(".meta"), text = libSpec(p), bar = li.querySelector(".bar i"), w = `${Math.round((p.progress || 0) * 100)}%`;
+  if (meta && meta.textContent !== text) meta.textContent = text;
+  if (bar && bar.style.width !== w) bar.style.width = w;
+}
+function libRender() {
+  libBar();
+  const ul = $("#plist"), q = LIB.q.trim().toLowerCase();
   const list = LIB.all.filter((p) => (LIB.filter === "all" || libKind(p) === LIB.filter) && (!q || p.name.toLowerCase().includes(q)));
-  if (!LIB.all.length) ul.append(h("li", { class: "empty" }, h("span", {}, "No projects yet — drop a file on the plate above.")));
-  else if (!list.length) ul.append(h("li", { class: "empty" }, h("span", {}, "No project matches.")));
-  list.forEach((p) => ul.append(libRow(p, LIB.all.indexOf(p) + 1)));
+  const old = new Map();
+  for (const li of [...ul.children]) {
+    if (li.dataset.id) old.set(li.dataset.id, li);
+    else if (!li.classList.contains("uploading")) li.remove();  // the empty note, and rows app.js drew before this file loaded
+  }
+  let prev = [...ul.children].filter((li) => li.classList.contains("uploading")).pop() || null;  // uploads stay on top
+  for (const p of list) {
+    const n = LIB.all.indexOf(p) + 1, sig = libSig(p);
+    let li = old.get(p.id);
+    old.delete(p.id);
+    if (li && li._sig === sig) libTick(li, p, n);
+    else {
+      const fresh = libRow(p, n), had = li && li.contains(document.activeElement);
+      fresh.dataset.id = p.id; fresh._sig = sig;
+      if (li) li.replaceWith(fresh);
+      li = fresh;
+      if (had) setTimeout(() => (fresh.querySelector("a, button") || fresh).focus());  // the row changed under the keyboard: stay on it
+    }
+    const want = prev ? prev.nextSibling : ul.firstChild;
+    if (li !== want) (li.isConnected && ul.moveBefore ? ul.moveBefore(li, want) : ul.insertBefore(li, want));  // moveBefore keeps focus inside a row that changes place
+    prev = li;
+  }
+  for (const li of old.values()) li.remove();
+  if (LIB.down) ul.append(h("li", { class: "empty" }, h("span", {}, "The engine is not answering. Trying again…")));
+  else if (!LIB.all.length && !ul.querySelector(".uploading")) ul.append(h("li", { class: "empty" }, h("span", {}, "No projects yet — drop a file on the plate above.")));
+  else if (LIB.all.length && !list.length) ul.append(h("li", { class: "empty" }, h("span", {}, "No project matches.")));
 }
 showProjects = async function () {
   P = null;
   $("#projects").hidden = false; $("#bench").hidden = true; $("#benchNav").hidden = true;
-  try { LIB.all = await api("/api/projects"); } catch (e) { console.error(e); LIB.all = []; }
-  const typing = document.activeElement && document.activeElement.id === "libQ";
-  libRender(typing);
+  try { LIB.all = await api("/api/projects"); LIB.down = false; } catch (e) { console.error(e); LIB.down = true; }  // keep the last list on screen
+  libRender();
   clearTimeout(pollTimer);
-  if (LIB.all.some((p) => libKind(p) === "busy")) pollTimer = setTimeout(() => { if (!P) showProjects(); }, 1000);
+  if (LIB.down || LIB.all.some((p) => libKind(p) === "busy")) pollTimer = setTimeout(() => { if (!P) showProjects(); }, LIB.down ? 3000 : 1000);
   refreshLib();
 };
 /* app.js's first route() already started the old list render; let it land, then draw ours over it (5 s window only, so uploads are never wiped). */

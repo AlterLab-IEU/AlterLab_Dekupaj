@@ -105,11 +105,12 @@ function upload(file) {
   const fd = new FormData(); fd.append("file", file);
   const x = new XMLHttpRequest();
   const ul = $("#plist");
-  const li = h("li", {}, h("div", {}, h("b", {}, file.name), h("div", { class: "meta" }, "Uploading…")), h("div", {}), h("div", { class: "bar" }, h("i", { style: "width:0" })));
-  ul.prepend(li);
+  const li = h("li", { class: "uploading" }, h("div", {}, h("b", {}, file.name), h("div", { class: "meta" }, "Uploading…")), h("div", {}), h("div", { class: "bar" }, h("i", { style: "width:0" })));
+  ul.prepend(li);  // the list's once-a-second redraw leaves .uploading rows alone (v33.js)
+  const failed = (why) => { li.querySelector(".meta").textContent = why; li.querySelector(".bar").remove(); setTimeout(() => li.remove(), 8000); };
   x.upload.onprogress = (e) => { if (e.lengthComputable) li.querySelector(".bar i").style.width = `${(100 * e.loaded) / e.total}%`; };
-  x.onload = () => showProjects();
-  x.onerror = () => { li.querySelector(".meta").textContent = "Upload failed"; };
+  x.onload = () => { if (x.status >= 400) return failed(`Upload failed (${x.status})`); li.remove(); showProjects(); };
+  x.onerror = () => failed("Upload failed");
   x.open("POST", `/api/projects?mode=${MODE}&quick=${QUICK ? 1 : 0}`); x.send(fd);
 }
 const drop = $("#drop");

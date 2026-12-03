@@ -147,6 +147,37 @@ def bench(tmp_path: Path, monkeypatch):
     return server, TestClient(server.app, base_url="http://127.0.0.1:8790", raise_server_exceptions=False)
 
 
+@pytest.fixture
+def live(tmp_path: Path, monkeypatch):
+    """(server module, URL): the real engine API listening on this machine, over an empty projects folder and library.
+    No worker thread runs, so nothing is ever split; the bench in a browser talks to it as it does in the app."""
+    pytest.importorskip("fastapi")
+    import socket
+
+    import uvicorn
+
+    import server
+    from dekupaj.library import Library
+
+    (tmp_path / "projects").mkdir()
+    monkeypatch.setattr(server, "PROJECTS", tmp_path / "projects")
+    monkeypatch.setattr(server, "library", Library(tmp_path / "library"))
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    srv = uvicorn.Server(uvicorn.Config(server.app, host="127.0.0.1", port=port, log_level="warning"))
+    t = threading.Thread(target=srv.run, daemon=True)
+    t.start()
+    for _ in range(200):
+        if srv.started:
+            break
+        time.sleep(0.05)
+    assert srv.started, "the engine did not start"
+    yield server, f"http://127.0.0.1:{port}/"
+    srv.should_exit = True
+    t.join(10)
+
+
 # ------------------------------------------------------------------ the bench page in Chromium, with no engine behind it
 class _Web(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):

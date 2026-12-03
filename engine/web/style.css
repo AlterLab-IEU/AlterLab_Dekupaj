@@ -215,7 +215,7 @@ select.screen-input option { background: #111; color: #FFB08A; }
 .row + .row, .items + .row { border-top: 1px solid rgba(0,0,0,.12); }
 .row.off .wavewrap { opacity: .35; }
 .row.off .name input { color: var(--engrave-dim); }
-.ctl { display: grid; gap: 4px; }
+.ctl { display: grid; gap: 4px; min-width: 0; grid-template-columns: minmax(0, 1fr); }  /* the name field must not widen the cell over the waveform */
 .ctl .name { display: flex; gap: 8px; align-items: center; }
 .ctl .name input[type=text] { flex: 1; min-width: 0; border: 0; background: transparent; font: 600 11.5px var(--mono); letter-spacing: .04em; padding: 3px 5px; border-radius: 4px; color: var(--engrave); }
 .ctl .name input[type=text]:focus { background: var(--screen); color: #FF8A50; outline: none; }
