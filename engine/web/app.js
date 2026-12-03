@@ -638,8 +638,20 @@ function drawHeads() {
   }
   const cur = P.lines.find((l) => l.t0 <= t && t < l.t1);
   document.querySelectorAll("#transcript li.now").forEach((li) => { if (!cur || li.dataset.line !== cur.id) li.classList.remove("now"); });
-  if (cur) { const li = document.querySelector(`#transcript li[data-line="${cur.id}"]`); if (li && !li.classList.contains("now")) { li.classList.add("now"); if (A.playing) li.scrollIntoView({ block: "nearest" }); } }
+  if (cur) { const li = document.querySelector(`#transcript li[data-line="${cur.id}"]`); if (li && !li.classList.contains("now")) { li.classList.add("now"); if (A.playing) followLine(li); } }
 }
+// Keep the playing line in view by scrolling the transcript panel only. scrollIntoView also scrolls every scrollable
+// ancestor, so inside the sticky side panel (and always when the panel is static on narrow windows) it moved the whole
+// page with each new line. A wheel or touch in the panel pauses following for a few seconds.
+let followHold = 0;
+function followLine(li) {
+  const box = li.closest(".side");
+  if (!box || box.scrollHeight <= box.clientHeight + 1 || performance.now() < followHold) return;
+  const b = box.getBoundingClientRect(), r = li.getBoundingClientRect(), pad = 28;
+  if (r.top >= b.top + pad && r.bottom <= b.bottom - pad) return;
+  box.scrollTo({ top: box.scrollTop + (r.top - b.top) - box.clientHeight * 0.3, behavior: "smooth" });
+}
+for (const ev of ["wheel", "touchmove"]) document.querySelector(".side")?.addEventListener(ev, () => { followHold = performance.now() + 4000; }, { passive: true });
 function tick() {
   if (!A.playing) return;
   const t = pos();
