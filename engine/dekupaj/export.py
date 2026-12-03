@@ -192,6 +192,11 @@ def _items(p: dict) -> list[dict]:
     return sorted(out, key=lambda i: i["start"])
 
 
+def _ext(path: Path, ext: str) -> Path:
+    """Add the extension. with_suffix would cut 'My.Film.2024_catalog_…' back to 'My.Film'."""
+    return path.with_name(path.name + ext)
+
+
 def _srt_time(t: float, sep: str = ",") -> str:
     ms = int(round(t * 1000))
     return f"{ms // 3600000:02d}:{(ms // 60000) % 60:02d}:{(ms // 1000) % 60:02d}{sep}{ms % 1000:03d}"
@@ -423,11 +428,11 @@ def _subtitles(p: dict, path: Path, fmt: str) -> Path:
             else:
                 body = l["text"]
             L.append(f"[{int(m):02d}:{sec:05.2f}]{body}")
-        path = path.with_suffix(".lrc")
+        path = _ext(path, ".lrc")
         path.write_text("\n".join(L) + "\n", "utf-8")
         return path
     if fmt == "txt":
-        path = path.with_suffix(".txt")
+        path = _ext(path, ".txt")
         path.write_text("\n".join(l["text"].strip() for l in p["lines"]) + "\n", "utf-8")
         return path
     if fmt == "vtt":
@@ -435,10 +440,10 @@ def _subtitles(p: dict, path: Path, fmt: str) -> Path:
         body = ["WEBVTT", ""]
         for l in p["lines"]:
             body += [f"{_srt_time(l['t0'], '.')} --> {_srt_time(l['t1'], '.')}", f"<v {spk.get(l['speaker'], '')}>{l['text']}", ""]
-        path = path.with_suffix(".vtt")
+        path = _ext(path, ".vtt")
         path.write_text("\n".join(body), "utf-8")
     else:
-        path = path.with_suffix(".srt")
+        path = _ext(path, ".srt")
         path.write_text(_srt(p), "utf-8")
     return path
 
@@ -473,13 +478,13 @@ def _catalog(p: dict, path: Path, fmt: str) -> Path:
     fps, start = _tc(p)
     tc = lambda t: seconds_to_tc(start + t, fps)  # noqa: E731
     if fmt == "json":
-        path = path.with_suffix(".json")
+        path = _ext(path, ".json")
         path.write_text(json.dumps({"file": p["name"], "duration": p["duration"], "timecode_start": seconds_to_tc(start, fps), "fps": fps,
                                     "tracks": [{"group": r["group"], "name": r["name"], "level_db": r["level"]} for r in p["rows"]],
                                     "speakers": [{k: s[k] for k in ("id", "name", "f0")} for s in p.get("speakers", [])],
                                     "music_cues": p.get("cues", []), "items": _items(p)}, indent=1, ensure_ascii=False), "utf-8")
     elif fmt == "md":
-        path = path.with_suffix(".md")
+        path = _ext(path, ".md")
         L = [f"# {p['name']}", "", f"Timecode {tc(0)} · length {seconds_to_tc(p['duration'], fps)} @ {fps:g} fps · {len(p['rows'])} tracks · "
              f"{len([e for e in p['events'] if e.get('group') != 'dialogue'])} effects · {len(p['lines'])} lines", ""]
         for g in _group_ids(p):
@@ -492,6 +497,6 @@ def _catalog(p: dict, path: Path, fmt: str) -> Path:
             L.append(f"| {tc(i['start'])} | {tc(i['end'])} | {i['track']} | {i['name']} | {i['ucs_catid']} | {extra.replace('|', '/')} |")
         path.write_text("\n".join(L) + "\n", "utf-8")
     else:
-        path = path.with_suffix(".csv")
+        path = _ext(path, ".csv")
         path.write_text(_catalog_csv(p), "utf-8-sig")
     return path
