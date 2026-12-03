@@ -120,7 +120,10 @@ def list_projects():
     out = []
     for d in sorted(PROJECTS.iterdir(), key=lambda d: d.stat().st_mtime, reverse=True):
         if (d / "project.json").exists():
-            p = pipeline.load(d)
+            try:
+                p = pipeline.load(d)
+            except (OSError, ValueError):  # empty or cut-off file (disk full, power cut): leave it out, keep the rest
+                continue
             out.append({k: p.get(k) for k in ("id", "name", "created", "duration", "status", "stage", "progress", "error", "has_video", "elapsed")}
                        | {"counts": {"rows": len(p.get("rows", [])), "effects": len([e for e in p.get("events", []) if e.get("group") != "dialogue"]),
                                      "lines": len(p.get("lines", [])), "voices": len(p.get("speakers", []))}}
@@ -249,9 +252,9 @@ def merge(pid: str, body: dict = Body(...)):
                 l["row"] = keep["id"]
             if l["speaker"] in spk_gone and keep.get("speaker"):
                 l["speaker"] = keep["speaker"]
-        for e in p["events"]:
-            if e.get("row") in gone:
-                e["row"] = keep["id"]
+        for ev in p["events"]:  # not `e`: that is the history entry _hist_end needs
+            if ev.get("row") in gone:
+                ev["row"] = keep["id"]
         p["speakers"] = [s for s in p.get("speakers", []) if s["id"] not in spk_gone]
         p["rows"] = [r for r in p["rows"] if r["id"] not in gone]
         _hist_end(pdir, p, e, f"merged {len(rows)} rows into {keep['name']}", removed=removed, meta=meta)
@@ -694,7 +697,10 @@ def _alive(pid) -> bool:
 def _requeue() -> None:
     for d in PROJECTS.iterdir():
         if (d / "project.json").exists():
-            p = pipeline.load(d)
+            try:
+                p = pipeline.load(d)
+            except (OSError, ValueError):
+                continue
             if p.get("status") == "queued" or (p.get("status") == "processing" and not _alive(p.get("pid"))):
                 jobs.put(p["id"])
 
