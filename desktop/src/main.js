@@ -1,5 +1,5 @@
 // DEKUPAJ desktop shell: first-run setup, then the local engine in an app window.
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, screen, shell } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const { Engine, defaultDataDir, freeGB } = require("./setup-core");
@@ -33,17 +33,35 @@ async function openBench() {
   win.webContents.send("setup:progress", { id: "start", state: "run", label: "starting the engine" });
   try {
     const url = await engine.start();
+    // the bench is served by the local engine; drop cached copies so an updated engine never shows old pages
+    await win.webContents.session.clearCache();
     await win.loadURL(url);
   } catch (e) {
     win.webContents.send("setup:progress", { id: "start", state: "error", error: e.message });
   }
 }
 
+// The first launch fills the screen, as the bench is laid out for a full window (like a maximised window on Windows);
+// after that the window opens where it was left, if that is still on a screen.
+function savedBounds() {
+  const w = cfg().window;
+  if (!w || !(w.width > 0 && w.height > 0)) return null;
+  const onScreen = screen.getAllDisplays().some(({ workArea: a }) =>
+    w.x < a.x + a.width - 80 && w.x + w.width > a.x + 80 && w.y >= a.y - 10 && w.y < a.y + a.height - 80);
+  return onScreen ? w : null;
+}
+
 function createWindow() {
+  const saved = savedBounds();
   win = new BrowserWindow({
-    width: 1480, height: 960, minWidth: 900, minHeight: 640, backgroundColor: "#0B0B0A", title: "DEKUPAJ",
+    ...(saved ? { x: saved.x, y: saved.y, width: saved.width, height: saved.height } : { width: 1480, height: 960 }),
+    minWidth: 900, minHeight: 640, show: false, backgroundColor: "#0B0B0A", title: "DEKUPAJ",
     icon: path.join(__dirname, "..", "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true },
+  });
+  if (!saved || saved.maximized) win.maximize(); else win.show();
+  win.on("close", () => {
+    saveCfg({ ...cfg(), window: { ...win.getNormalBounds(), maximized: win.isMaximized() || win.isFullScreen() } });
   });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("http://127.0.0.1") && !url.startsWith("file:")) { e.preventDefault(); shell.openExternal(url); } });

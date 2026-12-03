@@ -645,8 +645,9 @@ function drawHeads() {
 // page with each new line. A wheel or touch in the panel pauses following for a few seconds.
 let followHold = 0;
 function followLine(li) {
-  const box = li.closest(".side");
-  if (!box || box.scrollHeight <= box.clientHeight + 1 || performance.now() < followHold) return;
+  // the list scrolls under a fixed video on wide windows; on narrow ones the whole panel scrolls
+  const box = [li.closest(".transcript"), li.closest(".side")].find((el) => el && el.scrollHeight > el.clientHeight + 1);
+  if (!box || performance.now() < followHold) return;
   const b = box.getBoundingClientRect(), r = li.getBoundingClientRect(), pad = 28;
   if (r.top >= b.top + pad && r.bottom <= b.bottom - pad) return;
   box.scrollTo({ top: box.scrollTop + (r.top - b.top) - box.clientHeight * 0.3, behavior: "smooth" });

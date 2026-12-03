@@ -657,7 +657,16 @@ def ping():
     return {"ok": True, "app": "DEKUPAJ"}
 
 
-app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")
+class _Web(StaticFiles):
+    """The bench's own HTML, JS and CSS: revalidate on every load, so an updated engine shows after a reload."""
+
+    def file_response(self, *args, **kwargs):
+        resp = super().file_response(*args, **kwargs)
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+
+app.mount("/", _Web(directory=ROOT / "web", html=True), name="web")
 
 
 def _alive(pid) -> bool:

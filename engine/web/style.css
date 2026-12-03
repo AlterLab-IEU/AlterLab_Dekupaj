@@ -479,3 +479,47 @@ dialog menu { display: flex; justify-content: flex-end; gap: 12px; padding: 0; m
   .plist .pwave { display: none; }
   .plist .acts { grid-column: 3; }
 }
+
+/* ---- v3.3.3 laptop fit: at MacBook widths (about 1440–1800 px) each tool deck keeps one row, as it does at 2560 ---- */
+@media (min-width: 901px) {
+  /* the video stays put; only the transcript scrolls */
+  .side { display: flex; flex-direction: column; overflow: hidden; }
+  .side > .bezel, .side > h3 { flex: none; }
+  .transcript { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; align-content: start; margin-right: -6px; padding-right: 6px; }
+}
+@media (min-width: 901px) and (max-width: 2099px) {
+  .deck.transport, .deck.tools { padding-left: 26px; padding-right: 26px; }
+  .deck.tools { gap: 12px 16px; }
+  .deck.tools .mod { gap: 9px; padding-left: 14px; }
+  /* 01 isolate: the text field takes what is left */
+  .mod.iso { flex: 1 1 470px; min-width: 0; }
+  .mod.iso #isoText { width: auto; flex: 1 1 140px; min-width: 120px; }
+  .mod.iso #isoRow { flex: 0 1 170px; min-width: 120px; max-width: 170px; }
+  /* 02 view: keys stacked */
+  .deck.tools .mod.view { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; gap: 6px 9px; align-items: center; }
+  .deck.tools .mod.view > .mlabel { grid-row: 1 / span 2; }
+  /* 03 practice */
+  .chordlcd, .barlcd { min-width: 90px; padding-left: 10px; padding-right: 10px; }
+  .lcd.seclcd { min-width: 138px; }
+  .prkeys { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 6px; max-width: none; }
+  #prLoopInfo { grid-column: 1 / -1; }
+  /* 04 pads: level, row and the two keys in a 2 × 2 block under the LCD */
+  .padside { flex: none; width: 340px; }
+  .lcd.padlcd { min-width: 0; }
+  .padname { max-width: none; }
+  .padkeys { display: grid; grid-template-columns: auto auto 1fr 1fr; grid-template-areas: "lvl lab sel sel" "lvl . rep exp"; gap: 8px; align-items: center; }
+  #padLvl { grid-area: lvl; margin-right: 0; }
+  .padkeys > .mm-k { grid-area: lab; }
+  #padTarget { grid-area: sel; width: 100%; max-width: none; }
+  #padReplace { grid-area: rep; }
+  #padExport { grid-area: exp; }
+  /* 05 scenes */
+  #scenePreset { min-width: 0; width: 170px; }
+  /* 06 song: smaller part keys, same row as pads and scenes */
+  .mod.song { flex: 1 1 320px; }
+  .mod.song .songkeys { min-width: 290px; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 7px; }
+  .key.part { min-height: 56px; padding: 7px 7px 5px 12px; }
+  .key.part .pl { font-size: 16px; }
+  .key.part .pnm { letter-spacing: .03em; }
+  .mod.song .songfoot { padding-left: 30px; }
+}
