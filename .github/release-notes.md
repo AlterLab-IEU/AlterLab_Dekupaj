@@ -1,9 +1,47 @@
-DEKUPAJ 3.3.3 - Mac: songs finish, and a 7-minute song splits in 12 minutes.
+DEKUPAJ 3.3.4 - a fresh install gets every feature, and timecode is exact at 23.976.
 
 **Windows 10/11 x64**  `DEKUPAJ-Setup-win-x64.exe` · **macOS 13+, Apple Silicon**  `DEKUPAJ-mac-arm64.dmg`
 
-On a Mac, a song could stop at *Drums, bass, guitar, piano, other* or at *Lyrics* with "out of memory". 3.3.3 fixes that
-and speeds up separation on Apple Silicon:
+Before this release DEKUPAJ was installed on an empty folder and used from start to finish. That found things an
+update never shows, and they are fixed:
+
+- **Pitch view and sung-note MIDI** answered an error on a fresh install: the library they use was not installed.
+- **Two voices talking at once** were not pulled apart in a film: the model that does it could not load one of its
+  libraries.
+- **Type to isolate** failed on a fresh install: its text encoder was not downloaded and one of its libraries was not
+  installed.
+- **Sound effects keep all three of their listeners offline.** One of the three models reads its label list from a
+  second repository; set-up now fetches it, so effects are named as well without a network as with one.
+- **Set-up waits two minutes for a stalled download** before giving up, and *try again* carries on from where it stopped.
+- **Every download is pinned.** Each Hugging Face repository is fetched at one commit and every other file is checked
+  against a size and a SHA-256; a file that does not match is refused. `MODELS.md` lists them all.
+
+Film:
+
+- **Timecode at 23.976 and 29.97** is counted at the real frame rate, with drop-frame when the source has it. A 23.976
+  film starting at 01:00:00:00 was stamped 3.6 seconds early, so its Broadcast WAVs and timeline landed 86 frames early.
+- **The split of a film and its transcription show their progress** and can be cancelled between batches.
+- A typed sound name is filed under the category its words name (`DOOR SLAM` went to AIRCRAFT), and merging two rows
+  of a film keeps its undo step.
+
+Bench:
+
+- The transcript follows the playing line inside the part of the panel you can see, and the page no longer moves.
+- Row controls fit at the window's smallest width, and the library list updates in place: an open menu stays open and
+  an upload keeps its row until it is done.
+- The Japanese module labels stand upright. Keys pressed inside a dialog no longer move the playhead behind it.
+- Chords in flat minor keys are spelled with flats. Two rows with the same name no longer export every clip twice.
+  Export names keep the dots of the project name.
+
+Engine:
+
+- **Local only.** The engine answers the bench, the desktop app, the CLI, the watch folder and the MCP server on this
+  machine, and refuses requests that other web pages send to it.
+- On Windows a progress write can no longer stop a split, and one unreadable project no longer hides the library.
+- Edge cases: the tempo of a very short clip, the key of something unpitched, MIDI track names outside Latin-1, a
+  failed file in the watch folder being queued again on every pass.
+
+From 3.3.3, which was not released on its own:
 
 - On macOS 15 and later the five separation models (vocals; drums, bass, guitar, piano, other; 53 instruments; lead and
   backing; vocal de-reverb) run on Apple's MLX instead of PyTorch: the same network with the same weights. On an M3 Max
@@ -28,11 +66,11 @@ and speeds up separation on Apple Silicon:
 - After setup the engine works offline and its log no longer fills with progress bars.
 - The same file now gives the same drum rows every time (the drum splitter used a random time shift on each run).
 
-Updating from 3.3.x: install over it. Setup runs again, swaps PyTorch on a Mac (about 300 MB) and adds MLX on macOS 15+
-(about 250 MB installed), keeps your models.
+Updating from 3.3.x: install over it. Setup runs again, adds what is missing (less than 1 GB on Windows; on a Mac it
+also swaps PyTorch, about 300 MB, and adds MLX on macOS 15+, about 250 MB installed) and keeps your models and projects.
 
 The installers are small: on first launch DEKUPAJ installs its own Python and PyTorch and downloads about 14 GB of models
-(28 GB free during setup, about 20 GB once installed) into a folder you choose. Free for non-commercial use; see `MODELS.md` for each model's licence.
+(28 GB free during setup, about 21 GB once installed) into a folder you choose. Free for non-commercial use; see `MODELS.md` for each model's licence.
 
 - Windows: NVIDIA GPU recommended. Not code-signed: SmartScreen → *More info* → *Run anyway*.
 - macOS: not notarised. First launch: right-click → *Open* (macOS 15: System Settings → Privacy & Security → Open Anyway).
