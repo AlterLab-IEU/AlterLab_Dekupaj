@@ -17,7 +17,7 @@ try:  # plus certifi, for Pythons that ship without a usable store
     CTX.load_verify_locations(cafile=certifi.where())
 except Exception:  # noqa: BLE001
     pass
-UA = {"User-Agent": "DEKUPAJ-setup/1 (+https://github.com/AlterLab-IEU/dekupaj)"}
+UA = {"User-Agent": "DEKUPAJ-setup/1 (+https://github.com/AlterLab-IEU/AlterLab_Dekupaj)"}
 OUT = threading.Lock()
 MB = 2 ** 20
 

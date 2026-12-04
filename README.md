@@ -5,15 +5,15 @@
 </p>
 
 <p>
-<a href="https://github.com/AlterLab-IEU/dekupaj/releases/latest"><img src="https://img.shields.io/github/v/release/AlterLab-IEU/dekupaj?style=for-the-badge&label=release&labelColor=0A0A0A&color=FF5A1F" alt="Latest release"></a>
+<a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest"><img src="https://img.shields.io/github/v/release/AlterLab-IEU/AlterLab_Dekupaj?style=for-the-badge&label=release&labelColor=0A0A0A&color=FF5A1F" alt="Latest release"></a>
 <a href="#download-and-install"><img src="https://img.shields.io/badge/windows-x64-5B9BFF?style=for-the-badge&labelColor=0A0A0A" alt="Windows x64"></a>
 <a href="#download-and-install"><img src="https://img.shields.io/badge/macOS-apple%20silicon-5B9BFF?style=for-the-badge&labelColor=0A0A0A" alt="macOS, Apple Silicon"></a>
 <a href="#licence"><img src="https://img.shields.io/badge/licence-PolyForm%20Noncommercial-3FE08F?style=for-the-badge&labelColor=0A0A0A" alt="Licence: PolyForm Noncommercial 1.0.0"></a>
 <br>
-<a href="https://github.com/AlterLab-IEU/dekupaj/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/AlterLab-IEU/dekupaj/check.yml?branch=main&style=for-the-badge&label=tests&labelColor=0A0A0A&color=3FE08F" alt="Tests"></a>
+<a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/AlterLab-IEU/AlterLab_Dekupaj/check.yml?branch=main&style=for-the-badge&label=tests&labelColor=0A0A0A&color=3FE08F" alt="Tests"></a>
 <a href="#what-comes-apart"><img src="https://img.shields.io/badge/runs-on%20your%20machine-FFB020?style=for-the-badge&labelColor=0A0A0A" alt="Runs on your machine"></a>
 <a href="MODELS.md"><img src="https://img.shields.io/badge/models-listed%20with%20licences-B07CFF?style=for-the-badge&labelColor=0A0A0A" alt="Every model listed with its licence"></a>
-<a href="https://github.com/AlterLab-IEU/dekupaj/stargazers"><img src="https://img.shields.io/github/stars/AlterLab-IEU/dekupaj?style=for-the-badge&labelColor=0A0A0A&color=CCCCC8" alt="Stars"></a>
+<a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/stargazers"><img src="https://img.shields.io/github/stars/AlterLab-IEU/AlterLab_Dekupaj?style=for-the-badge&labelColor=0A0A0A&color=CCCCC8" alt="Stars"></a>
 </p>
 
 <h3>Take a film or a song apart</h3>
@@ -22,17 +22,17 @@
 
 <p>
 <a href="#download-and-install"><b>Download »</b></a> ·
-<a href="https://alterlab-ieu.github.io/dekupaj/">Website and demo</a> ·
+<a href="https://alterlab-ieu.github.io/AlterLab_Dekupaj/">Website and demo</a> ·
 <a href="#what-comes-apart">What comes apart</a> ·
 <a href="#measured">Measured</a> ·
 <a href="MODELS.md">Models and licences</a> ·
-<a href="https://github.com/AlterLab-IEU/dekupaj/issues">Report a problem</a>
+<a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/issues">Report a problem</a>
 </p>
 
 <p>
-<a href="https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-Setup-win-x64.exe"><img src=".github/readme/key-windows.svg" height="58" alt="Download for Windows, x64, .exe"></a>
+<a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-Setup-win-x64.exe"><img src=".github/readme/key-windows.svg" height="58" alt="Download for Windows, x64, .exe"></a>
 &nbsp;&nbsp;
-<a href="https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg"><img src=".github/readme/key-macos.svg" height="58" alt="Download for macOS, Apple Silicon, .dmg"></a>
+<a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg"><img src=".github/readme/key-macos.svg" height="58" alt="Download for macOS, Apple Silicon, .dmg"></a>
 </p>
 
 <br>
@@ -134,8 +134,8 @@ Everything runs on your machine. There is no account and nothing you open is upl
 
 | Installer | You need |
 |---|---|
-| **Windows 10 and 11, x64**<br>[DEKUPAJ-Setup-win-x64.exe](https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-Setup-win-x64.exe) | 16 GB RAM. An NVIDIA GPU with 8 GB or more is recommended; without one it runs on the processor, slowly |
-| **macOS 13 and later, Apple Silicon**<br>[DEKUPAJ-mac-arm64.dmg](https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg) | 16 GB memory minimum, 32 GB comfortable. The Apple GPU is used from macOS 15 |
+| **Windows 10 and 11, x64**<br>[DEKUPAJ-Setup-win-x64.exe](https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-Setup-win-x64.exe) | 16 GB RAM. An NVIDIA GPU with 8 GB or more is recommended; without one it runs on the processor, slowly |
+| **macOS 13 and later, Apple Silicon**<br>[DEKUPAJ-mac-arm64.dmg](https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg) | 16 GB memory minimum, 32 GB comfortable. The Apple GPU is used from macOS 15 |
 
 1. **Download the installer.** It is about 140 MB and carries the app, not the models.
 2. **Let it set itself up.** On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 14 GB of models, with 28 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press *try again*: set-up carries on from where it stopped.
@@ -265,4 +265,4 @@ DEKUPAJ's own code is under [PolyForm Noncommercial 1.0.0](LICENSE): free for no
 teaching and personal projects. The models are not part of this repository. Each keeps its own licence (see [MODELS.md](MODELS.md)),
 and several are non-commercial or research-only.
 
-Required Notice: Copyright © 2026 AlterLab, Izmir University of Economics (https://github.com/AlterLab-IEU/dekupaj)
+Required Notice: Copyright © 2026 AlterLab, Izmir University of Economics (https://github.com/AlterLab-IEU/AlterLab_Dekupaj)

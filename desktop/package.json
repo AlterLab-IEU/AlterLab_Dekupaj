@@ -5,7 +5,7 @@
   "description": "DEKUPAJ by AlterLab: un-mix films and songs on your own machine.",
   "author": "AlterLab, Izmir University of Economics",
   "license": "SEE LICENSE IN ../LICENSE",
-  "homepage": "https://alterlab-ieu.github.io/dekupaj/",
+  "homepage": "https://alterlab-ieu.github.io/AlterLab_Dekupaj/",
   "main": "src/main.js",
   "private": true,
   "scripts": {

@@ -123,9 +123,9 @@ function menu() {
     { role: "editMenu" },
     { label: "View", submenu: [{ role: "reload" }, { role: "toggleDevTools" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { role: "togglefullscreen" }] },
     { label: "Help", submenu: [
-      { label: "DEKUPAJ website", click: () => shell.openExternal("https://alterlab-ieu.github.io/dekupaj/") },
-      { label: "Models and licences", click: () => shell.openExternal("https://github.com/AlterLab-IEU/dekupaj/blob/main/MODELS.md") },
-      { label: "Report a problem", click: () => shell.openExternal("https://github.com/AlterLab-IEU/dekupaj/issues") }] },
+      { label: "DEKUPAJ website", click: () => shell.openExternal("https://alterlab-ieu.github.io/AlterLab_Dekupaj/") },
+      { label: "Models and licences", click: () => shell.openExternal("https://github.com/AlterLab-IEU/AlterLab_Dekupaj/blob/main/MODELS.md") },
+      { label: "Report a problem", click: () => shell.openExternal("https://github.com/AlterLab-IEU/AlterLab_Dekupaj/issues") }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }

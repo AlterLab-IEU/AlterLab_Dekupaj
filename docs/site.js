@@ -124,7 +124,7 @@
   build(true);
 
   // the latest release on the LCD, and this visitor's system first
-  fetch("https://api.github.com/repos/AlterLab-IEU/dekupaj/releases/latest").then((r) => (r.ok ? r.json() : null)).then((r) => {
+  fetch("https://api.github.com/repos/AlterLab-IEU/AlterLab_Dekupaj/releases/latest").then((r) => (r.ok ? r.json() : null)).then((r) => {
     if (!r) return;
     $("#relVer").textContent = r.tag_name.replace(/^v/, "");
     $("#relFoot").textContent = `released ${r.published_at.slice(0, 10)}`;
