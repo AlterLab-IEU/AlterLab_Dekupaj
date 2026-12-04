@@ -128,6 +128,8 @@ class Engine {
       UV_LINK_MODE: "copy", HF_HOME: path.join(c, "hf"), TORCH_HOME: path.join(c, "torch"), PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1",
       PYTORCH_ENABLE_MPS_FALLBACK: "1", HF_HUB_DISABLE_TELEMETRY: "1", HF_HUB_DISABLE_SYMLINKS_WARNING: "1", DO_NOT_TRACK: "1",
       PATH: [this.bin, path.join(this.dir, "tools", "bin"), process.env.PATH].join(path.delimiter),
+      // uv gives a silent connection 30 s, and two libraries are archives GitHub builds on request, which can take longer than that
+      UV_HTTP_TIMEOUT: process.env.UV_HTTP_TIMEOUT || "120",
       ...(this.packLibs ? { UV_PYTHON_DOWNLOADS: "never" } : {}), ...extra,
     };
     return e;
