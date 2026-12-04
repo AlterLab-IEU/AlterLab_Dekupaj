@@ -3,150 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DEKUPAJ — sound splitter · AlterLab</title>
-<meta name="description" content="DEKUPAJ un-mixes films and songs on your own machine: music, dialogue, effects, speakers and lines; vocals, drums, bass, guitars, keys, lyrics, sections, pitch. Free for non-commercial use. Windows and macOS.">
-<meta property="og:title" content="DEKUPAJ — sound splitter">
-<meta property="og:description" content="Un-mix films and songs on your own machine. Windows · macOS. By AlterLab, Izmir University of Economics.">
+<title>DEKUPAJ: take a film or a song apart</title>
+<meta name="description" content="DEKUPAJ un-mixes films and songs on your own computer. A film becomes music, dialogue and effects, with every speaker and line. A song becomes vocals, drums, bass, guitars and keys, with lyrics, chords and sections. Free for non-commercial use. Windows and macOS.">
+<meta property="og:title" content="DEKUPAJ: take a film or a song apart">
+<meta property="og:description" content="Un-mix films and songs on your own computer. Free for non-commercial use. Windows and macOS. By AlterLab, Izmir University of Economics.">
 <meta property="og:image" content="https://alterlab-ieu.github.io/dekupaj/shots/og.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://alterlab-ieu.github.io/dekupaj/">
+<link rel="canonical" href="https://alterlab-ieu.github.io/dekupaj/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0A0A0A">
 <link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/space-grotesk-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip" href="#download">Skip to download</a>
 <header class="top">
-  <a class="word" href="#">dekupaj<small>by alterlab</small></a>
+  <a class="word" href="#top" aria-label="DEKUPAJ by AlterLab">dekupaj<small>by alterlab</small></a>
+  <svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="48" r="9"/><circle cx="48" cy="48" r="9"/><path d="M22 41 46 6M42 41 18 6"/><path d="M4 26h56" stroke-dasharray="3 3"/></svg>
   <div class="spec"><b>DK/01</b><span>film &amp; music<br>un-mixer</span></div>
   <div class="spec"><b>3.3</b><span>windows<br>macOS</span></div>
-  <nav>
-    <a href="#features">features</a><a href="#measured">measured</a><a href="#install">install</a><a href="#licences">licences</a>
+  <nav aria-label="Sections">
+    <a href="#apart">what comes apart</a><a href="#bench">the bench</a><a href="#measured">measured</a><a href="#install">install</a>
     <a href="https://github.com/AlterLab-IEU/dekupaj">github</a>
   </nav>
 </header>
 
-<main>
+<main id="top">
   <section class="hero">
-    <h1><span class="rule">DK/<b>01</b></span><span class="rule">DEKUPAJ</span><span class="rule">SOUND SPLITTER</span></h1>
-    <p class="sub">un-mix a film or a song <span lang="ja">デクパージュ</span>
-      <small>film: music · dialogue · effects → speakers · lines · named sounds &nbsp;·&nbsp; song: vocals · drums · bass · guitars · keys · every other part</small></p>
-    <div class="dl plate" id="download">
+    <div class="lede">
+      <h1>Take a film or a song apart.</h1>
+      <p class="sub">DEKUPAJ <span lang="ja">デクパージュ</span> un-mixes finished sound on your own computer. A film becomes music, dialogue and effects, with every speaker and every line. A song becomes vocals, drums, bass, guitars and keys. Then you play the parts like a mixing desk.</p>
+    </div>
+
+    <div class="plate demo" id="demo" aria-label="A 12 second demo of a split you can play">
+      <div class="demo-top">
+        <button class="play" id="dPlay" type="button" aria-pressed="false" aria-label="Play the demo"><i class="led"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tri" d="M7 4.5v15l12.5-7.5z"/><path class="bars" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
+        <div class="lcd tc">
+          <div class="lcd-tag">timecode</div>
+          <div class="seg" id="dTc" data-ghost="88:88:88:88">00:00:00:00</div>
+          <div class="lcd-foot" id="dFoot" aria-live="polite"></div>
+        </div>
+        <div class="modes" role="group" aria-label="What to un-mix">
+          <button class="key sm" type="button" data-mode="film" aria-pressed="true"><i class="led"></i>film</button>
+          <button class="key sm" type="button" data-mode="song" aria-pressed="false"><i class="led"></i>song</button>
+        </div>
+        <p class="hint"><span class="engrave">try it</span>Press play, then mute or solo a row. What you hear was split by DEKUPAJ, and the rows add up to the original.</p>
+      </div>
+      <div class="rows" id="dRows"></div>
+      <p class="credit" id="dCredit"></p>
+      <noscript><p class="credit">The demo needs JavaScript. The screenshots below show the same thing.</p></noscript>
+    </div>
+
+    <div class="plate dl" id="download">
       <div>
-        <div class="engrave"><span class="num">00</span>download <span lang="ja">ダウンロード</span></div>
-        <p>Free for non-commercial use. Runs on your machine — nothing you open is uploaded. The installer is small; on first launch DEKUPAJ
-          sets up its own Python and downloads its models (about 14 GB; 20 GB on disk once installed).</p>
+        <div class="engrave">download <span lang="ja">ダウンロード</span></div>
+        <p>Free for non-commercial use. Nothing you open is uploaded. The installer is small. On first launch DEKUPAJ sets up its own Python and downloads its models, about 14 GB.</p>
         <div class="keys">
-          <a class="key orange big" id="dlWin" href="https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-Setup-win-x64.exe"><i class="led"></i>windows <em>x64 · .exe</em></a>
-          <a class="key big" id="dlMac" href="https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg"><i class="led"></i>macOS <em>apple silicon · .dmg</em></a>
+          <a class="key orange big" id="dlWin" href="https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-Setup-win-x64.exe"><i class="led"></i>windows <em>x64, .exe</em></a>
+          <a class="key big" id="dlMac" href="https://github.com/AlterLab-IEU/dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg"><i class="led"></i>macOS <em>apple silicon, .dmg</em></a>
         </div>
       </div>
-      <div class="lcd">
-        <div class="lcd-tag">RELEASE</div>
-        <div class="seg" id="relVer">3.3.0</div>
-        <div class="lcd-foot" id="relFoot">github.com/AlterLab-IEU/dekupaj/releases</div>
+      <div class="lcd rel">
+        <div class="lcd-tag">release</div>
+        <div class="seg" id="relVer">3.3.3</div>
+        <div class="lcd-foot" id="relFoot">github.com/AlterLab-IEU/dekupaj</div>
       </div>
     </div>
   </section>
 
+  <section id="apart">
+    <h2>What comes apart <span lang="ja">分解</span></h2>
+    <div class="trees">
+      <article class="tree">
+        <h3><span class="tab" style="--c:var(--music)">film <span lang="ja">フィルム</span></span></h3>
+        <ul>
+          <li style="--c:var(--music)"><b>music</b><span>Each instrument on its own row, and every cue listed with its times.</span></li>
+          <li style="--c:var(--dialogue)"><b>dialogue</b><span>Every speaker separated and every line written out and timed. Two voices talking at once are pulled apart. Room reverb and background noise get rows of their own.</span></li>
+          <li style="--c:var(--effects)"><b>effects</b><span>Each sound found and named from the UCS list: car pass, door, footsteps.</span></li>
+        </ul>
+      </article>
+      <article class="tree">
+        <h3><span class="tab" style="--c:var(--dialogue)">song <span lang="ja">ソング</span></span></h3>
+        <ul>
+          <li style="--c:var(--dialogue)"><b>vocals</b><span>Lead, backing and the lead's reverb. The lyrics are written out and timed word by word.</span></li>
+          <li style="--c:var(--effects)"><b>drums</b><span>Kick, snare, toms and cymbals.</span></li>
+          <li style="--c:var(--bass)"><b>bass</b><span>On its own row.</span></li>
+          <li style="--c:var(--amber)"><b>guitars</b><span>Acoustic and electric.</span></li>
+          <li style="--c:var(--music)"><b>keys</b><span>Piano, synths, strings, wind and whatever is left.</span></li>
+          <li style="--c:#B8B8B0"><b>the map</b><span>Tempo, key, chords, bars, sections and the sung pitch.</span></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
   <figure class="shot">
-    <img src="shots/bench_song.jpg" alt="The DEKUPAJ bench with a song split into vocal, drum, bass, guitar and keys rows, the transcript, the section lane and the second deck with pads and song keys." loading="eager">
-    <figcaption>song bench — “Is It Right?” by Lower Loveday (CC BY-SA, via Jamendo), split on an RTX 5090</figcaption>
+    <img src="shots/bench_song.jpg" width="2400" height="1500" alt="The DEKUPAJ bench with a song open: transport and timecode, the isolate, practice, pads, scenes and song modules, the lyrics on the left and the vocal rows below." loading="lazy">
+    <figcaption>The bench with a song open. “Take It Apart” was written for DEKUPAJ and generated with Suno.</figcaption>
   </figure>
 
-  <section id="features">
-    <h2 class="label">what it does <span lang="ja">機能</span></h2>
+  <section id="bench">
+    <h2>On the bench <span lang="ja">作業台</span></h2>
+    <p class="intro">The numbers are the ones engraved on the modules in the app.</p>
     <ol class="mods">
-      <li><b>01</b><h3>split a film</h3><p>Music, dialogue and effects first; then the dialogue into speakers with every line written out and timed,
-        the music into instruments, and the effects into named sounds on the UCS list (car pass, door, footsteps…).</p></li>
-      <li><b>02</b><h3>split a song</h3><p>Vocals into lead, backing and the lead's reverb; drums into kick, snare, toms and cymbals; bass, guitars,
-        keys, strings, wind and the rest. Lyrics are transcribed from the dry lead and timed word by word.</p></li>
-      <li><b>03</b><h3>play the bench</h3><p>Mute, solo, level, pan and bleed per row, a channel strip (EQ, gate, compressor, de-esser, limiter),
-        search by word or by sound, and Shift-drag to move a sound from one row to another. Every edit can be undone.</p></li>
-      <li><b>04</b><h3>isolate by typing</h3><p>Type “car horn” or “applause”, or mark an example, and the sound becomes its own row.
-        The spectral view lets you lift a box of frequencies out of one row and into another.</p></li>
-      <li><b>05</b><h3>practice</h3><p>Beats, bars and chords from the stems; A/B loops; speed from 50 to 150 % without changing the key,
-        and the key up or down six semitones.</p></li>
-      <li><b>06</b><h3>second deck</h3><p>Sections (intro, verse, chorus, breakdown…) as keys you jump and loop with; the sung pitch on a note grid;
-        16 pads cut from the song itself; drum replacement; four scene memories.</p></li>
-      <li><b>07</b><h3>export</h3><p>Stems as timecoded BWF, M&amp;E and DX, group stems, clips, AAF / FCP XML / OTIO timelines,
-        5.1 and 7.1, subtitles and LRC lyrics, MIDI, sample pads, cue sheets — with EBU R128, ATSC and streaming loudness.</p></li>
-      <li><b>08</b><h3>stays on your machine</h3><p>No account and no upload. Models run on your GPU (NVIDIA CUDA, or Apple Silicon through Metal and MLX)
-        or, slowly, on the CPU. Projects and the sound names it learns from you stay in one folder you choose.</p></li>
+      <li><b>01</b><h3>isolate</h3><p>Type “car horn” or “applause”, or mark an example, and that sound becomes a row of its own.</p></li>
+      <li><b>02</b><h3>view</h3><p>Switch a row to its spectrogram and lift a box of frequencies into another row, or see the sung pitch on a note grid.</p></li>
+      <li><b>03</b><h3>practice</h3><p>Chords, bars and beats from the stems. Loop between two points, slow down to 50 % without changing the key, or move the key six semitones either way.</p></li>
+      <li><b>04</b><h3>pads</h3><p>Sixteen pads cut from the song itself: one-shots and bar-exact loops you play from the keyboard, or use to replace a drum.</p></li>
+      <li><b>05</b><h3>scenes</h3><p>Four memories of the whole desk: a cappella, instrumental, karaoke, drums and bass, or your own.</p></li>
+      <li><b>06</b><h3>song</h3><p>Intro, verse, chorus and breakdown as keys. One press jumps there, two presses loop it.</p></li>
+      <li class="wide"><h3>every row</h3><p>Mute, solo, level, pan and bleed, a channel strip with EQ, gate, compressor, de-esser and limiter, search by word or by sound, and Shift-drag to move a sound from one row to another. Ten steps of undo.</p></li>
+      <li class="wide"><h3>export</h3><p>Stems as timecoded Broadcast WAV, M&amp;E and dialogue, group stems, clips, AAF, FCP XML and OTIO timelines, 5.1 and 7.1, subtitles and LRC lyrics, MIDI, sample pads and cue sheets, at EBU R128, ATSC or streaming loudness.</p></li>
     </ol>
   </section>
 
   <figure class="shot">
-    <img src="shots/bench_film.jpg" alt="The DEKUPAJ bench with a film clip split into music, dialogue and effects rows, the speakers' lines on the left." loading="lazy">
-    <figcaption>film bench — Tears of Steel (CC BY 3.0, Blender Foundation, mango.blender.org)</figcaption>
+    <img src="shots/bench_film.jpg" width="2400" height="1500" alt="The DEKUPAJ bench with a film clip open: the picture and the speakers' lines on the left, the music rows with their instruments on the right." loading="lazy">
+    <figcaption>The bench with a film clip open. Tears of Steel, CC BY 3.0, Blender Foundation, mango.blender.org.</figcaption>
   </figure>
 
   <section id="measured">
-    <h2 class="label">measured <span lang="ja">測定</span></h2>
-    <p class="dim">Public test sets; where another method was run on the same clips with the same metric, it is listed. Higher is better unless marked ↓. One RTX 5090 machine; scripts in <code>engine/bench</code>.</p>
+    <h2>Measured <span lang="ja">測定</span></h2>
+    <p class="intro">Public test sets. Where another method ran on the same clips with the same metric, it is listed. Higher is better unless marked ↓. One RTX 5090 machine, scripts in <code>engine/bench</code>.</p>
     <div class="tablewrap">
-    <table>
-      <thead><tr><th>test</th><th>dekupaj</th><th>reference</th></tr></thead>
-      <tbody>
-        <tr><td>film: music / dialogue / effects · DnR v3, 22 tracks · SI-SDR</td><td>11.46 dB</td><td>—</td></tr>
-        <tr><td>dialogue only · same 22 tracks · SI-SDR</td><td>15.00 dB</td><td>—</td></tr>
-        <tr><td>song stems · MUSDB18 test, 12 songs · SDR (vocals/drums/bass/other)</td><td>10.33 dB</td><td>htdemucs_ft 7.87 dB</td></tr>
-        <tr><td>who speaks when · VoxConverse, 12 files · DER ↓</td><td>4.9 %</td><td>speaker count exact on 8 of 12</td></tr>
-        <tr><td>effects named right · ESC-50, 200 clips</td><td>69 %</td><td>—</td></tr>
-        <tr><td>lyrics · JamendoLyrics, 10 songs · WER ↓</td><td>0.19</td><td>Whisper on the mix 0.74</td></tr>
-        <tr><td>type to isolate · ESC-50 two-sound mixes · SI-SDR</td><td>6.12 dB</td><td>the mixture −0.07 dB</td></tr>
-        <tr><td>section boundaries · SALAMI, 12 songs · F@3 s</td><td>0.42</td><td>librosa agglomerative 0.22</td></tr>
-        <tr><td>sung pitch in a band mix · vocadito, 40 · RPA</td><td>0.976</td><td>pYIN on the mix 0.29</td></tr>
-        <tr><td>sung notes → MIDI · vocadito · note F</td><td>0.63</td><td>Basic Pitch 0.49–0.51</td></tr>
-        <tr><td>rows at unity vs the original · null test ↓</td><td>−144 dB</td><td>—</td></tr>
+    <table role="table">
+      <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">test</th><th scope="col" role="columnheader">dekupaj</th><th scope="col" role="columnheader">reference</th></tr></thead>
+      <tbody role="rowgroup">
+        <tr role="row"><td role="cell">Film into music, dialogue and effects. DnR v3, 22 tracks, SI-SDR</td><td role="cell">11.46 dB</td><td role="cell"></td></tr>
+        <tr role="row"><td role="cell">Dialogue only, the same 22 tracks, SI-SDR</td><td role="cell">15.00 dB</td><td role="cell"></td></tr>
+        <tr role="row"><td role="cell">Song stems. MUSDB18 test, 12 songs, SDR over vocals, drums, bass, other</td><td role="cell">10.33 dB</td><td role="cell">htdemucs_ft 7.87 dB</td></tr>
+        <tr role="row"><td role="cell">Who speaks when. VoxConverse, 12 files, DER ↓</td><td role="cell">4.9 %</td><td role="cell">speaker count exact on 8 of 12</td></tr>
+        <tr role="row"><td role="cell">Effects named right. ESC-50, 200 clips</td><td role="cell">69 %</td><td role="cell"></td></tr>
+        <tr role="row"><td role="cell">Lyrics. JamendoLyrics, 10 songs, WER ↓</td><td role="cell">0.19</td><td role="cell">Whisper on the mix 0.74</td></tr>
+        <tr role="row"><td role="cell">Type to isolate. ESC-50 two-sound mixes, SI-SDR</td><td role="cell">6.12 dB</td><td role="cell">the mixture −0.07 dB</td></tr>
+        <tr role="row"><td role="cell">Section boundaries. SALAMI, 12 songs, F at 3 s</td><td role="cell">0.42</td><td role="cell">librosa agglomerative 0.22</td></tr>
+        <tr role="row"><td role="cell">Sung pitch inside a band mix. vocadito, 40 excerpts, RPA</td><td role="cell">0.976</td><td role="cell">pYIN on the mix 0.29</td></tr>
+        <tr role="row"><td role="cell">Sung notes to MIDI. vocadito, note F</td><td role="cell">0.63</td><td role="cell">Basic Pitch 0.49 to 0.51</td></tr>
+        <tr role="row"><td role="cell">All rows at unity against the original, null test ↓</td><td role="cell">−144 dB</td><td role="cell"></td></tr>
       </tbody>
     </table>
     </div>
   </section>
 
-  <section id="install" class="two">
-    <div class="plate">
-      <div class="engrave"><span class="num">W</span>windows 10 / 11</div>
-      <ul>
-        <li>x64, 16 GB RAM, 28 GB free disk for setup</li>
-        <li>NVIDIA GPU with 8 GB+ recommended (driver 570 or newer); without one it runs on the CPU, slowly</li>
-        <li>The installer is not code-signed: in SmartScreen choose <em>More info → Run anyway</em></li>
-        <li>Split speed on an RTX 5090: a 75 s film clip in about a minute, a 5 min song in about 4</li>
-      </ul>
-    </div>
-    <div class="plate">
-      <div class="engrave"><span class="num">M</span>macOS 13+</div>
-      <ul>
-        <li>Apple Silicon (M1 or newer), 16 GB memory minimum, 32 GB comfortable, 28 GB free disk for setup</li>
-        <li>Not notarised: the first time, right-click the app → <em>Open</em> (macOS 15: <em>System Settings → Privacy &amp; Security → Open Anyway</em>)</li>
-        <li>If macOS says the app is damaged: <code>xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app</code></li>
-        <li>Separation on the Apple GPU from macOS 15, through MLX (macOS 13 and 14: on the processor, slower). M3 Max, 36 GB: a 7-minute song in about 12 minutes, a quick split in about 7</li>
-      </ul>
+  <section id="install">
+    <h2>Install <span lang="ja">インストール</span></h2>
+    <ol class="steps">
+      <li><h3>Download the installer</h3><p>About 140 MB for Windows or macOS. It carries the app, not the models.</p></li>
+      <li><h3>Let it set itself up</h3><p>On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 14 GB of models, with 28 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press <em>try again</em>: set-up carries on from where it stopped.</p></li>
+      <li><h3>Drop a file on it</h3><p>Any film, mix or song. On an RTX 5090 a 75 second film clip takes about a minute and a five minute song about four.</p></li>
+    </ol>
+    <div class="two">
+      <div class="plate">
+        <div class="engrave">windows 10 and 11</div>
+        <ul>
+          <li>x64, 16 GB RAM, 28 GB free disk during setup, about 21 GB once installed</li>
+          <li>An NVIDIA GPU with 8 GB or more is recommended (driver 570 or newer). Without one it runs on the processor, slowly.</li>
+          <li>The installer is not code-signed. If SmartScreen appears, choose <em>More info</em>, then <em>Run anyway</em>.</li>
+        </ul>
+      </div>
+      <div class="plate">
+        <div class="engrave">macOS 13 and later</div>
+        <ul>
+          <li>Apple Silicon, 16 GB memory minimum, 32 GB comfortable, 28 GB free disk during setup.</li>
+          <li>Separation runs on the Apple GPU from macOS 15, through MLX. On macOS 13 and 14 it runs on the processor, slower. On an M3 Max with 36 GB a seven minute song takes about 12 minutes, a quick split about 7.</li>
+          <li>The app is not notarised. The first time, right-click it and choose <em>Open</em> (macOS 15: <em>System Settings, Privacy &amp; Security, Open Anyway</em>). If macOS says it is damaged, run <code>xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app</code></li>
+        </ul>
+      </div>
     </div>
   </section>
 
   <section id="licences">
-    <h2 class="label">licences <span lang="ja">ライセンス</span></h2>
-    <p>DEKUPAJ's own code is free for non-commercial use under <a href="https://github.com/AlterLab-IEU/dekupaj/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>:
-      study, research, teaching and personal projects. DEKUPAJ ships no model weights; it downloads each model from its publisher, and
-      each keeps its own licence — several are non-commercial or research-only. The full list is in
-      <a href="https://github.com/AlterLab-IEU/dekupaj/blob/main/MODELS.md">MODELS.md</a>.</p>
+    <h2>Licences <span lang="ja">ライセンス</span></h2>
+    <p class="intro">DEKUPAJ's own code is free for non-commercial use under <a href="https://github.com/AlterLab-IEU/dekupaj/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>: study, research, teaching and personal projects. DEKUPAJ ships no model weights. It downloads each model from its publisher at a fixed version, and each keeps its own licence. Several are non-commercial or research-only. The full list is in <a href="https://github.com/AlterLab-IEU/dekupaj/blob/main/MODELS.md">MODELS.md</a>.</p>
   </section>
 </main>
 
 <footer>
-  <div><b>AlterLab</b> · creative technology lab, Faculty of Communication, Izmir University of Economics</div>
-  <div class="dim">Media on this page: “Is It Right?” by Lower Loveday, CC BY-SA, jamendo.com · Tears of Steel, CC BY 3.0, © Blender Foundation, mango.blender.org</div>
-  <div class="dim">Space Grotesk and JetBrains Mono (OFL) · DSEG (OFL)</div>
+  <div><b>AlterLab</b>, the creative technology lab of the Faculty of Communication, Izmir University of Economics.</div>
+  <div class="dim">More from the lab: <a href="https://github.com/AlterLab-IEU/AlterLab-Academic-Skills">Academic Skills</a>, <a href="https://github.com/AlterLab-IEU/AlterLab_GameForge">GameForge</a>, <a href="https://github.com/AlterLab-IEU/AlterLab-FC-Skills">FC Skills</a>.</div>
+  <div class="dim">Media on this page: Tears of Steel, CC BY 3.0, © Blender Foundation, mango.blender.org. “Take It Apart”, written for DEKUPAJ and generated with Suno.</div>
+  <div class="dim">Space Grotesk and JetBrains Mono (OFL), DSEG (OFL).</div>
 </footer>
-<script>
-// latest release name and date on the LCD, and the right download first for this visitor
-fetch("https://api.github.com/repos/AlterLab-IEU/dekupaj/releases/latest").then((r) => r.ok ? r.json() : null).then((r) => {
-  if (!r) return;
-  document.getElementById("relVer").textContent = r.tag_name.replace(/^v/, "");
-  document.getElementById("relFoot").textContent = `released ${r.published_at.slice(0, 10)} · ${r.assets.length} files`;
-}).catch(() => {});
-if (/Mac/.test(navigator.platform || navigator.userAgent)) {
-  const w = document.getElementById("dlWin"), m = document.getElementById("dlMac");
-  w.classList.remove("orange"); m.classList.add("orange"); m.parentNode.prepend(m);
-}
-</script>
+
+<script type="application/json" id="demoData">{"film":{"title":"Tears of Steel","credit":"Tears of Steel, CC BY 3.0, Blender Foundation, mango.blender.org. Twelve seconds, split into music, dialogue and effects.","fps":24,"start":2.5,"seconds":12,"rows":[{"id":"music","label":"music","color":"#5B9BFF","file":"film_music.mp3","peaks":[0.03,0.05,0.04,0.04,0.05,0.04,0.04,0.05,0.04,0.04,0.04,0.04,0.05,0.04,0.04,0.05,0.03,0.03,0.03,0.05,0.04,0.04,0.03,0.04,0.04,0.04,0.03,0.03,0.04,0.04,0.04,0.04,0.03,0.03,0.03,0.03,0.03,0.04,0.03,0.02,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.04,0.03,0.04,0.04,0.03,0.04,0.04,0.03,0.04,0.03,0.04,0.04,0.04,0.06,0.05,0.04,0.04,0.04,0.04,0.05,0.04,0.06,0.06,0.07,0.06,0.06,0.06,0.08,0.13,0.14,0.12,0.08,0.1,0.14,0.21,0.16,0.21,0.16,0.13,0.19,0.12,0.14,0.09,0.13,0.19,0.16,0.11,0.11,0.1,0.12,0.11,0.09,0.1,0.08,0.09,0.09,0.08,0.07,0.11,0.08,0.1,0.12,0.14,0.13,0.11,0.12,0.11,0.11,0.14,0.12,0.12,0.12,0.09,0.11,0.11,0.11,0.09,0.09,0.12,0.1,0.11,0.14,0.13,0.12,0.12,0.12,0.12,0.18,0.17,0.15,0.18,0.16,0.15,0.15,0.14,0.17,0.16,0.14,0.16,0.15,0.12,0.13,0.15,0.14,0.15,0.13,0.14,0.13,0.15,0.14,0.11,0.14,0.15,0.17,0.16,0.15,0.12,0.18,0.26,0.2,0.17,0.13,0.13,0.2,0.17,0.2,0.25,0.76,0.89,0.46,0.42,0.25,0.12,0.14,0.13,0.11,0.12,0.09,0.12,0.14,0.14,0.11,0.13,0.1,0.13,0.1,0.1,0.12,0.13,0.12,0.13,0.11,0.15,0.11,0.13,0.14,0.13,0.11,0.1,0.09,0.1,0.13,0.12,0.13,0.17,0.18,0.2,0.18,0.17,0.15,0.17,0.11,0.12,0.12,0.11,0.1,0.14,0.11,0.12,0.15,0.19,0.2,0.24,0.24,0.22,0.19,0.19,0.19],"scale":1.06},{"id":"dialogue","label":"dialogue","color":"#3FE08F","file":"film_dialogue.mp3","peaks":[0.0,0.0,0.0,0.0,0.0,0.07,0.1,0.18,0.19,0.18,0.21,0.28,0.27,0.26,0.29,0.19,0.19,0.11,0.04,0.02,0.02,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.11,0.54,0.66,0.56,0.02,0.08,0.09,0.09,0.23,0.37,0.4,0.27,0.15,0.03,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.03,0.08,0.11,0.11,0.17,0.24,0.27,0.41,0.45,0.13,0.15,0.16,0.28,0.29,0.33,0.28,0.11,0.08,0.03,0.12,0.24,0.28,0.22,0.16,0.08,0.2,0.18,0.14,0.12,0.05,0.06,0.05,0.02,0.01,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09,0.2,0.21,0.23,0.18,0.1,0.14,0.05,0.02,0.22,0.16,0.19,0.19,0.18,0.14,0.06,0.04,0.01,0.08,0.39,0.39,0.56,0.61,0.44,0.14,0.08,0.03,0.14,0.12,0.02,0.0,0.0,0.0,0.0,0.0,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.03,0.06,0.06,0.05,0.03,0.03,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.05,0.18,0.24,0.3,0.24,0.21,0.14,0.07,0.11,0.26,0.36,0.33,0.42,0.41,0.24,0.2,0.18,0.1,0.02,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.01,0.02,0.12,0.22,0.28,0.18,0.14,0.07,0.02,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"scale":1.06},{"id":"effects","label":"effects","color":"#FF7A3D","file":"film_effects.mp3","peaks":[0.07,0.15,0.11,0.11,0.1,0.13,0.08,0.07,0.1,0.1,0.13,0.09,0.08,0.11,0.11,0.15,0.07,0.08,0.07,0.09,0.08,0.07,0.08,0.07,0.07,0.07,0.07,0.07,0.07,0.06,0.07,0.06,0.07,0.07,0.06,0.06,0.18,0.08,0.07,0.34,0.88,0.45,0.11,0.28,0.32,0.14,0.21,0.55,0.6,0.36,0.27,0.29,0.16,0.12,0.08,0.07,0.05,0.06,0.06,0.04,0.04,0.21,0.29,0.27,0.04,0.05,0.16,0.16,0.04,0.04,0.03,0.04,0.04,0.03,0.04,0.01,0.02,0.02,0.02,0.02,0.02,0.02,0.03,0.02,0.02,0.02,0.02,0.01,0.02,0.02,0.01,0.01,0.01,0.01,0.01,0.03,0.01,0.05,0.01,0.01,0.01,0.01,0.01,0.19,0.15,0.12,0.14,0.15,0.13,0.14,0.13,0.13,0.15,0.13,0.14,0.11,0.12,0.15,0.15,0.14,0.1,0.14,0.15,0.13,0.15,0.1,0.14,0.15,0.14,0.15,0.12,0.15,0.02,0.02,0.02,0.15,0.3,0.36,0.37,0.29,0.16,0.17,0.06,0.02,0.03,0.23,0.26,0.27,0.25,0.22,0.09,0.09,0.07,0.36,0.6,0.58,0.73,0.85,0.66,0.38,0.28,0.26,0.29,0.18,0.14,0.14,0.32,0.15,0.06,0.05,0.05,0.1,0.05,0.03,0.03,0.03,0.11,0.07,0.17,0.59,0.58,0.28,0.19,0.12,0.03,0.07,0.38,0.28,0.06,0.02,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.0,0.0,0.01,0.01,0.04,0.04,0.03,0.03,0.03,0.02,0.03,0.03,0.03,0.03,0.03,0.04,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.02,0.03,0.03,0.03,0.03,0.02,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.01],"scale":1.06}]},"song":{"title":"Take It Apart","credit":"“Take It Apart”, written for DEKUPAJ and generated with Suno. Twelve seconds, split into five rows.","fps":25,"start":136.0,"seconds":12,"rows":[{"id":"vocals","label":"vocals","color":"#3FE08F","file":"song_vocals.mp3","peaks":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.01,0.01,0.03,0.01,0.32,0.29,0.3,0.29,0.18,0.29,0.38,0.27,0.29,0.25,0.39,0.4,0.33,0.38,0.36,0.35,0.37,0.24,0.13,0.45,0.35,0.29,0.23,0.28,0.32,0.3,0.23,0.11,0.18,0.43,0.37,0.33,0.28,0.27,0.45,0.3,0.25,0.35,0.35,0.41,0.34,0.32,0.29,0.29,0.29,0.27,0.26,0.32,0.33,0.2,0.07,0.04,0.03,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.23,0.07,0.08,0.09,0.07,0.23,0.26,0.27,0.26,0.23,0.1,0.07,0.1,0.13,0.12,0.12,0.13,0.08,0.02,0.02,0.06,0.1,0.11,0.11,0.22,0.24,0.17,0.07,0.06,0.06,0.08,0.13,0.11,0.11,0.2,0.2,0.2,0.3,0.23,0.04,0.06,0.08,0.08,0.07,0.07,0.07,0.11,0.21,0.12,0.02,0.03,0.03,0.02,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.0,0.0,0.0,0.0,0.0,0.01,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.07,0.05,0.03,0.04,0.02,0.12,0.22,0.24,0.23,0.23,0.13,0.02,0.03,0.05,0.05,0.06,0.06,0.03,0.01,0.01,0.01,0.02,0.02,0.04,0.17,0.21,0.19,0.07,0.01,0.01,0.01,0.02,0.03,0.03,0.16,0.21,0.19,0.25,0.18,0.03,0.03,0.04,0.02,0.02,0.02,0.02,0.08,0.14,0.08,0.02,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.02],"scale":1.76},{"id":"drums","label":"drums","color":"#FF7A3D","file":"song_drums.mp3","peaks":[0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.03,0.01,0.01,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.01,0.01,0.01,0.0,0.0,0.0,0.0,0.01,0.01,0.01,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.28,0.41,0.35,0.01,0.01,0.06,0.05,0.01,0.01,0.01,0.49,0.43,0.16,0.04,0.02,0.12,0.06,0.02,0.01,0.39,0.41,0.18,0.02,0.01,0.07,0.04,0.01,0.01,0.1,0.43,0.36,0.11,0.02,0.08,0.1,0.02,0.01,0.01,0.43,0.48,0.07,0.01,0.01,0.12,0.09,0.02,0.02,0.34,0.42,0.35,0.09,0.02,0.14,0.14,0.05,0.01,0.01,0.45,0.41,0.02,0.01,0.09,0.23,0.09,0.03,0.01,0.54,0.44,0.31,0.09,0.02,0.17,0.14,0.04,0.01,0.17,0.46,0.38,0.02,0.01,0.14,0.12,0.04,0.01,0.01,0.48,0.48,0.21,0.06,0.03,0.14,0.1,0.03,0.01,0.33,0.42,0.29,0.02,0.02,0.1,0.08,0.03,0.03,0.11,0.49,0.47,0.16,0.04,0.1,0.18,0.04,0.02,0.02,0.39,0.43,0.12,0.03,0.03,0.19,0.13,0.05,0.02,0.13,0.44,0.36,0.11,0.04,0.16,0.19,0.07,0.04,0.04,0.49,0.49,0.06,0.03,0.04,0.16,0.1,0.04,0.04,0.46,0.48,0.41,0.1,0.04,0.2,0.13,0.05,0.04,0.04,0.48,0.43],"scale":1.76},{"id":"bass","label":"bass","color":"#B07CFF","file":"song_bass.mp3","peaks":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.02,0.04,0.07,0.09,0.1,0.09,0.1,0.11,0.11,0.11,0.04,0.07,0.09,0.1,0.11,0.11,0.1,0.1,0.1,0.04,0.06,0.08,0.09,0.11,0.11,0.11,0.11,0.11,0.09,0.05,0.08,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.04,0.05,0.07,0.09,0.09,0.09,0.1,0.11,0.1,0.07,0.04,0.07,0.09,0.13,0.12,0.12,0.12,0.12,0.12,0.03,0.06,0.07,0.07,0.1,0.09,0.1,0.09,0.1,0.03,0.05,0.08,0.09,0.1,0.1,0.1,0.1,0.09,0.08,0.03,0.06,0.07,0.12,0.09,0.07,0.07,0.07,0.08,0.04,0.09,0.12,0.13,0.16,0.16,0.12,0.09,0.1,0.07,0.06,0.08,0.09,0.1,0.1,0.11,0.11,0.1,0.08,0.09,0.15,0.13,0.11,0.12,0.11,0.11,0.11,0.11,0.03,0.05,0.08,0.09,0.1,0.11,0.13,0.12,0.11,0.07,0.03,0.06,0.1,0.1,0.12,0.12,0.12,0.13,0.13,0.03,0.06,0.1,0.12,0.12,0.14,0.14,0.14,0.13,0.04,0.04,0.09,0.11,0.11,0.12,0.13,0.13,0.13,0.12,0.02],"scale":1.76},{"id":"guitars","label":"guitars","color":"#FFB020","file":"song_guitars.mp3","peaks":[0.28,0.28,0.26,0.39,0.37,0.28,0.35,0.26,0.24,0.26,0.3,0.27,0.26,0.07,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.36,0.35,0.37,0.39,0.24,0.43,0.37,0.33,0.36,0.35,0.41,0.29,0.34,0.29,0.37,0.35,0.32,0.35,0.26,0.28,0.32,0.35,0.34,0.29,0.06,0.01,0.01,0.01,0.0,0.01,0.01,0.01,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"scale":1.76},{"id":"keys","label":"keys + strings","color":"#5B9BFF","file":"song_keys.mp3","peaks":[0.07,0.08,0.11,0.12,0.06,0.05,0.04,0.07,0.1,0.08,0.13,0.12,0.11,0.13,0.13,0.06,0.01,0.0,0.0,0.0,0.0,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.0,0.0,0.0,0.01,0.0,0.0,0.01,0.03,0.05,0.04,0.02,0.02,0.02,0.03,0.03,0.02,0.01,0.03,0.04,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.16,0.21,0.2,0.15,0.03,0.02,0.05,0.04,0.03,0.01,0.01,0.02,0.03,0.05,0.04,0.04,0.05,0.04,0.07,0.09,0.11,0.1,0.08,0.05,0.06,0.08,0.1,0.1,0.07,0.07,0.05,0.09,0.12,0.15,0.16,0.13,0.15,0.14,0.18,0.15,0.08,0.12,0.17,0.19,0.19,0.2,0.21,0.23,0.26,0.07,0.12,0.2,0.22,0.19,0.17,0.17,0.19,0.2,0.11,0.06,0.16,0.2,0.2,0.16,0.16,0.19,0.21,0.18,0.12,0.17,0.26,0.26,0.26,0.27,0.25,0.27,0.25,0.09,0.13,0.24,0.26,0.29,0.28,0.3,0.32,0.32,0.27,0.18,0.29,0.38,0.31,0.34,0.3,0.34,0.36,0.31,0.11,0.24,0.3,0.28,0.28,0.27,0.39,0.35,0.35,0.18,0.21,0.23,0.25,0.28,0.17,0.23,0.26,0.31,0.29,0.09,0.19,0.21,0.25,0.24,0.29,0.29,0.31,0.28,0.13,0.2,0.26,0.29,0.23,0.25,0.3,0.33,0.32,0.25,0.12,0.19,0.21,0.27,0.26,0.31,0.32,0.31,0.25,0.13,0.29,0.42,0.38,0.32,0.34,0.34,0.33,0.29,0.13,0.15,0.29,0.31,0.32,0.37,0.36,0.38,0.34,0.31,0.13,0.29,0.31,0.32,0.3,0.35,0.38,0.37,0.37,0.08,0.23,0.32,0.31,0.29,0.36,0.36,0.39,0.34,0.24,0.15],"scale":1.76}]}}</script>
+<script src="site.js" defer></script>
 </body>
 </html>
