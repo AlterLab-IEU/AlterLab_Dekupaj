@@ -13,15 +13,26 @@ SHA = re.compile(r"[0-9a-f]{40}")
 
 
 def test_every_repository_is_at_a_full_commit():
-    commits = list(pins.HF.values()) + [pins.ROBERTA[1], pins.DRUMSEP[1], pins.AUDIOSEP[1]]
+    commits = list(pins.HF.values()) + [pins.ROBERTA[1], pins.DRUMSEP[1], pins.AUDIOSEP[1], pins.CED_LABELS[1]]
     assert len(pins.HF) == 9 and all(SHA.fullmatch(c) for c in commits)
 
 
 def test_set_up_passes_a_commit_to_every_hub_download():
     tree = ast.parse((ENGINE / "tools" / "fetch_models.py").read_text("utf-8"))
     calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", "") in ("snapshot_download", "hf_hub_download")]
-    assert len(calls) == 4
+    assert len(calls) == 5
     assert all(any(k.arg == "revision" for k in c.keywords) for c in calls), "a download without revision= follows the repository's main"
+
+
+def test_the_file_ced_reads_from_another_repository_is_fetched():
+    """mispeech/ced-base's configuration code opens class_labels_indices.csv from topel/ConvNeXt-Tiny-AT when the model
+    loads. On a clean install without it the offline engine dropped the CED voter and named 5 of 35 effects, not 24 of 34."""
+    rid, sha, name = pins.CED_LABELS
+    assert (rid, name) == ("topel/ConvNeXt-Tiny-AT", "class_labels_indices.csv")
+    src = (ENGINE / "tools" / "fetch_models.py").read_text("utf-8")
+    assert "hf_hub_download(CED_LABELS[0], CED_LABELS[2], revision=CED_LABELS[1])" in src
+    assert "point_main_at(CED_LABELS[0], CED_LABELS[1])" in src  # the code asks for it by name, offline
+    assert "huggingface.co/" + rid in (ENGINE.parent / "MODELS.md").read_text("utf-8")
 
 
 def test_every_plain_file_has_a_size_and_a_checksum():

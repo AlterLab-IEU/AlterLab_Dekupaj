@@ -21,6 +21,9 @@ HF = {
 # AudioSep's text encoder. Its code loads it by this old name (the repository is now FacebookAI/roberta-base).
 ROBERTA = ("roberta-base", "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
            ["config.json", "vocab.json", "merges.txt", "tokenizer.json", "tokenizer_config.json", "model.safetensors"])
+# CED's own code (configuration_ced.py in mispeech/ced-base) reads its 527 AudioSet label names from this other
+# repository while the model loads. One 15 KB file; the weights beside it are not used and not fetched.
+CED_LABELS = ("topel/ConvNeXt-Tiny-AT", "e3eaf4c49769f034942da9062d0fee436657560b", "class_labels_indices.csv")
 DRUMSEP = ("Eddycrack864/Drumsep", "62c4a14a277a0342fa651dff8ce9f00216d6be35", "modelo_final.th")
 AUDIOSEP = ("Audio-AGI/AudioSep", "0807a713283035d8b0d0628f1b8e3d6580459f7b")  # a Space: its code is imported
 

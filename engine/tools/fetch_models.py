@@ -27,7 +27,7 @@ ROFORMERS = ["roformer-model-bs-roformer-vocals-revive-v3e-by-unwa", "roformer-m
 
 
 from tools.dl import say  # noqa: E402  one print lock for every thread
-from tools.pins import AUDIOSEP, DEEPFILTER, DEEPFILTER_BUILDS, DRUMSEP, FILES, HF, ROBERTA, point_main_at  # noqa: E402  a commit or a checksum for every download
+from tools.pins import AUDIOSEP, CED_LABELS, DEEPFILTER, DEEPFILTER_BUILDS, DRUMSEP, FILES, HF, ROBERTA, point_main_at  # noqa: E402  a commit or a checksum for every download
 
 
 def size(p: Path) -> str:
@@ -74,6 +74,11 @@ def lane_hf():
         snapshot_download(rid, revision=sha, allow_patterns=["*.json", "*.safetensors", "*.txt", "*.model", "*.py", "*.bin"] if "TIGER" not in rid else None)
         point_main_at(rid, sha)
         say("ok ", rid)
+    # CED asks for this file by name when it loads. The engine runs offline, so without it there is no CED voter
+    # and most effects are left UNSURE (the split still finishes, which is how this went unseen).
+    hf_hub_download(CED_LABELS[0], CED_LABELS[2], revision=CED_LABELS[1])
+    point_main_at(CED_LABELS[0], CED_LABELS[1])
+    say("ok ", CED_LABELS[0] + "/" + CED_LABELS[2])
 
 
 # Byte-identical copies on Hugging Face's CDN, tried first: the publisher's GitHub release is slow for some users.

@@ -30,6 +30,7 @@ below are non-commercial, research-only, or have no stated licence.
 | wav2vec2 age-gender (audeering) | voice types | huggingface.co/audeering/wav2vec2-large-robust-24-ft-age-gender | **CC BY-NC-SA 4.0 (non-commercial)** |
 | AST AudioSet | sound names | huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593 | BSD-3-Clause |
 | CED base | sound names | huggingface.co/mispeech/ced-base | Apache-2.0 |
+| AudioSet label names (one file from ConvNeXt-Tiny-AT) | read by CED when it loads | huggingface.co/topel/ConvNeXt-Tiny-AT | MIT |
 | CLAP htsat unfused (LAION) | sound names, song/film vote | huggingface.co/laion/clap-htsat-unfused | Apache-2.0 |
 | AudioSep | type-to-isolate | huggingface.co/spaces/Audio-AGI/AudioSep | MIT |
 | RoBERTa base (FacebookAI) | text encoder inside AudioSep | huggingface.co/FacebookAI/roberta-base | MIT |
