@@ -75,3 +75,10 @@ def test_typeguard_is_a_version_tiger_can_import():
     removed. With no typeguard installed Python finds the typeguard 4 that setuptools carries, and the import fails the same way."""
     pin = _requirements().get("typeguard", "")
     assert re.fullmatch(r"==2\.\d+(\.\d+)?", pin), pin or "typeguard is not in engine/requirements.txt"
+
+
+def test_what_audiosep_imports_when_it_loads_is_installed():
+    """third_party/AudioSep does `import pandas` at the top of models/CLAP/training/data.py, which models/clap_encoder.py
+    imports. Nothing in the engine imports pandas, so only requirements.txt brings it; without it type to isolate
+    answered 500 with "No module named 'pandas'" on a clean install (2026-12-04)."""
+    assert "pandas" in _requirements()

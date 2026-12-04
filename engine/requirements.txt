@@ -36,6 +36,8 @@ braceexpand==0.1.7
 webdataset==1.0.2
 h5py==3.16.0
 wget==3.2
+# AudioSep's CLAP code imports pandas when it loads; without it type to isolate answers 500 (No module named 'pandas')
+pandas==3.1.1
 python-stretch==0.3.1
 numba
 # sung pitch and the notes for vocal MIDI (the pitch view); its two CREPE models are inside the package
