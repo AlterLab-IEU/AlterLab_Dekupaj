@@ -2,8 +2,7 @@
 out of a row into its own row; what is left stays in the source row, so the rows still add up to the mix.
 
 Backend: AudioSep (Liu et al., ByteDance/Surrey, MIT; third_party/AudioSep from the official Space). It hears 32 kHz mono,
-so its estimate becomes a soft mask on the 44.1 kHz stereo row (full band kept). Meta's SAM Audio (gated on Hugging Face,
-SAM licence) slots in here once access to facebook/sam-audio-* is granted."""
+so its estimate becomes a soft mask on the 44.1 kHz stereo row (full band kept)."""
 from __future__ import annotations
 
 import os

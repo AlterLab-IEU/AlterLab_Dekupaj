@@ -1,5 +1,5 @@
 /* DEKUPAJ tools deck (loaded before app.js; everything here is called once app.js has loaded):
-   ISOLATE — type a sound or point at an example, it becomes its own row (AudioSep; SAM Audio when access is granted)
+   ISOLATE — type a sound or point at an example, it becomes its own row (AudioSep)
    VIEW    — waveform / spectrogram; Shift-drag on a spectrogram draws a time x frequency box to move
    PRACTICE (songs) — chord + bar LCDs, chord lane, click, A–B loop, speed and key (Signalsmith Stretch, live) */
 const PR = { rate: 1, key: 0, loop: false, a: 0, b: 0, click: false, info: null, nextClick: 0 };

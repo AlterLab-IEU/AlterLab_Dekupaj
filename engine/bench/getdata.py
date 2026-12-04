@@ -1,7 +1,7 @@
 """Fetch the two labelled test sets used to test DEKUPAJ beyond separation.
 
 VoxConverse dev (CC BY 4.0, diarizers-community/voxconverse): first 12 files, first 180 s each -> bench/voxconverse/NN.wav + NN.json
-ESC-50 (CC BY-NC, ashraq/esc50; internal benchmark only): 2000 five-second clips -> bench/esc50/<fold>_<target>_<i>.wav + labels.json
+ESC-50 (CC BY-NC, ashraq/esc50; used for measuring only, never shipped): 2000 five-second clips -> bench/esc50/<fold>_<target>_<i>.wav + labels.json
 """
 import io
 import json

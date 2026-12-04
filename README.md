@@ -187,7 +187,8 @@ Public test sets. Where another method ran on the same clips with the same metri
 | Sung notes to MIDI. vocadito, note F | **0.63** | Basic Pitch 0.49 to 0.51 |
 | All rows at unity against the original, null test ↓ | **−144 dB** | |
 
-All numbers are from one RTX 5090 machine. The scripts are in `engine/bench/`.
+All numbers are from one RTX 5090 machine. The scripts for the song, lyrics, isolate, section and pitch rows are in
+`engine/bench/`.
 
 <br>
 

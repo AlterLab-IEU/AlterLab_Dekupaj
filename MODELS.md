@@ -15,11 +15,11 @@ below are non-commercial, research-only, or have no stated licence.
 | Bandit v2 (multi, DnR v3) | film: music / dialogue / effects | zenodo.org/records/12701995 | CC BY-SA 4.0 |
 | DBS-TIGER-DnR | film: fallback stems | huggingface.co/JusperLee/DBS-TIGER-DnR | Apache-2.0 |
 | TIGER-speech | film: overlapping speech | huggingface.co/JusperLee/TIGER-speech | Apache-2.0 |
-| BS-RoFormer vocals revive v3e (unwa) | vocals | via bs-roformer-infer | not stated — research use |
-| BS-RoFormer MVSep mega 53 stems | instruments | ZFTurbo (GitHub), SHA-256-checked HF copy | not stated — research use |
-| BS-RoFormer SW (jarredou) | song: instrument families | via bs-roformer-infer | not stated — research use |
-| BS-RoFormer karaoke (becruily) | song: lead / backing | via bs-roformer-infer | not stated — research use |
-| BS-RoFormer dereverb (anvuew) | vocal reverb row | via bs-roformer-infer | not stated — research use |
+| BS-RoFormer vocals revive v3e (unwa) | vocals | via bs-roformer-infer | not stated; research use |
+| BS-RoFormer MVSep mega 53 stems | instruments | ZFTurbo (GitHub), SHA-256-checked HF copy | not stated; research use |
+| BS-RoFormer SW (jarredou) | song: instrument families | via bs-roformer-infer | not stated; research use |
+| BS-RoFormer karaoke (becruily) | song: lead / backing | via bs-roformer-infer | not stated; research use |
+| BS-RoFormer dereverb (anvuew) | vocal reverb row | via bs-roformer-infer | not stated; research use |
 | DrumSep (Eddycrack864) | drums: kick, snare, toms, cymbals | huggingface.co/Eddycrack864/Drumsep | MIT |
 | Demucs htdemucs_6s | instruments fallback | github.com/facebookresearch/demucs | MIT |
 | Whisper large-v3-turbo | lyrics and dialogue lines | huggingface.co/openai/whisper-large-v3-turbo | MIT |

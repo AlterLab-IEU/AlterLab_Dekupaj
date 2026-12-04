@@ -33,7 +33,7 @@ from .bwf import is_drop, seconds_to_tc, tc_rate, tc_to_seconds, write_bwf
 
 BLEED_MAX = 0.4
 # name: (integrated target, true-peak ceiling dBTP, measure on dialogue only)
-LOUDNESS = {"ebu": (-23.0, -1.0, False), "atsc": (-24.0, -2.0, False), "netflix": (-27.0, -2.0, True), "stream": (-14.0, -1.0, False)}
+LOUDNESS = {"ebu": (-23.0, -1.0, False), "atsc": (-24.0, -2.0, False), "drama": (-27.0, -2.0, True), "stream": (-14.0, -1.0, False)}
 
 
 def _true_peak_db(x: np.ndarray) -> float:
@@ -44,7 +44,7 @@ def _true_peak_db(x: np.ndarray) -> float:
 
 def loudness_gain(pdir: Path, p: dict, st: dict, target: str) -> tuple[float, str]:
     """One gain for the whole delivery (mix and every stem alike, so stems still sum to the mix), from the bench mix:
-    meet the integrated target, unless the true-peak ceiling says less. Netflix-style measures dialogue only."""
+    meet the integrated target, unless the true-peak ceiling says less. The drama target measures dialogue only."""
     if target not in LOUDNESS:
         return 1.0, ""
     import pyloudnorm as pyln
