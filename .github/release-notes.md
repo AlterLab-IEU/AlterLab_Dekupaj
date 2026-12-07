@@ -84,7 +84,7 @@ Updating from 3.3.x: install over it. Setup runs again, adds what is missing (le
 engine never reads, and keeps your models and projects.
 
 The installers are small: on first launch DEKUPAJ installs its own Python and PyTorch and downloads about 10 GB of models
-(24 GB free during setup, about 17 GB once installed) into a folder you choose. Free for non-commercial use; see
+(26 GB free during setup, about 17 GB once installed) into a folder you choose. Free for non-commercial use; see
 `MODELS.md` for each model's licence.
 
 - Windows: NVIDIA GPU recommended. Not code-signed: SmartScreen → *More info* → *Run anyway*.

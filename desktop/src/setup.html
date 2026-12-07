@@ -69,7 +69,7 @@
       <div>
         <div class="engrave"><span class="num">01</span>first run</div>
         <p id="intro">DEKUPAJ runs on this machine: nothing is uploaded. First it installs its own Python, PyTorch and the separation models
-          (about <b>14 GB</b> of models). Setup needs <b id="need">28</b> GB free and leaves about 20 GB in place. It happens once and takes 15–45 minutes depending on your connection; if it stops, the next start picks up where it left off.</p>
+          (about <b>10 GB</b> of models). Setup needs <b id="need">26</b> GB free and leaves about 17 GB in place. It happens once and takes 25–60 minutes depending on your connection; if it stops, the next start picks up where it left off.</p>
       </div>
     </div>
     <div class="lcd" id="spec"></div>
@@ -81,7 +81,7 @@
 
   <section class="plate" id="pLicence">
     <div class="engrave"><span class="num">02</span>models and licences</div>
-    <p class="dim" id="licNote" style="margin:8px 0 10px">DEKUPAJ is free for non-commercial use. It downloads each model from its own publisher; several are research-only or non-commercial.</p>
+    <p class="dim" id="licNote" style="margin:8px 0 10px">DEKUPAJ is free for non-commercial use. It downloads each model from its own publisher; some are non-commercial, and some state no licence at all.</p>
     <div class="lic" id="lic"></div>
     <label class="ok"><input type="checkbox" id="accept"><span>I will use DEKUPAJ and these models for <b>non-commercial</b> work, and follow each model's licence.</span></label>
     <div class="row" style="margin-top:16px">
@@ -178,9 +178,9 @@ $("#btnFolder").addEventListener("click", async () => { const r = await window.d
   $("#need").textContent = info.needGB;
   if (info.pack) {  // full installer: nothing to download
     $("#intro").innerHTML = `DEKUPAJ runs on this machine: nothing is uploaded. Everything it needs is inside this installer: its own Python,
-      PyTorch and about <b>14 GB</b> of separation models. Setup unpacks them into the folder below, with no downloads, and takes a few minutes.
+      PyTorch and about <b>10 GB</b> of separation models. Setup unpacks them into the folder below, with no downloads, and takes a few minutes.
       It needs about <b>${info.needGB} GB</b> free there.`;
-    $("#licNote").textContent = "DEKUPAJ is free for non-commercial use. This installer carries each model as its publisher released it; several are research-only or non-commercial.";
+    $("#licNote").textContent = "DEKUPAJ is free for non-commercial use. This installer carries each model as its publisher released it; some are non-commercial, and some state no licence at all.";
   }
   if (location.hash === "#start") { for (const id of ["pWelcome", "pLicence"]) $("#" + id).hidden = true; $("#pStart").hidden = false; return; }
   if (info.accepted) $("#accept").checked = true;

@@ -196,7 +196,7 @@ class Engine {
         "-r", this.packLibs ? path.join(this.pack.dir, this.pack.libs.requirements) : "requirements.txt"]) },
       { id: "ffmpeg", label: "ffmpeg + ffprobe", gb: 0.15, fn: () => this.ffmpeg() },
     ];
-    if (models) S.push({ id: "models", label: this.pack ? "models · from the installer" : "models · about 14 GB", gb: 14, fn: () => this.models() });
+    if (models) S.push({ id: "models", label: this.pack ? "models · from the installer" : "models · about 10 GB", gb: 10, fn: () => this.models() });
     if (midi) S.push({ id: "midi", label: "midi (basic pitch)", gb: 0.9, optional: true, fn: () => this.midi() });
     S.push({ id: "check", label: "check", gb: 0, fn: () => this.check() });
     // the package cache holds a second copy of every wheel (~6 GB); the environments are complete without it

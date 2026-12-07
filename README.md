@@ -138,7 +138,7 @@ Everything runs on your machine. There is no account and nothing you open is upl
 | **macOS 13 and later, Apple Silicon**<br>[DEKUPAJ-mac-arm64.dmg](https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg) | 16 GB memory minimum, 32 GB comfortable. The Apple GPU is used from macOS 15 |
 
 1. **Download the installer.** It is about 140 MB and carries the app, not the models.
-2. **Let it set itself up.** On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 14 GB of models, with 28 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press *try again*: set-up carries on from where it stopped.
+2. **Let it set itself up.** On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 10 GB of models, with 26 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press *try again*: set-up carries on from where it stopped.
 3. **Drop a file on it.** Any film, mix or song. On an RTX 5090 a 75 second film clip takes about a minute and a five minute song about four. On an M3 Max with 36 GB a seven minute song takes about 12 minutes, a quick split about 7.
 
 > [!NOTE]
@@ -225,7 +225,7 @@ npm start
 <summary><b>Building the full macOS installer, which needs no downloads</b></summary>
 <br>
 
-`DEKUPAJ-full-mac-arm64.dmg` (about 14 GB) carries everything first-run set-up would otherwise download: Python, every
+`DEKUPAJ-full-mac-arm64.dmg` carries everything first-run set-up would otherwise download: Python, every
 library as a wheel, ffmpeg, the models and the Hugging Face cache. Set-up installs from it without the network in under a
 minute. When the data folder is on the same disk as the app, the models are APFS clones of the app's copy and take no
 extra space (about 1 GB in all for the Python environments). Anything missing from the pack is still downloaded. The
@@ -263,6 +263,6 @@ More from the lab, all open on GitHub:
 
 DEKUPAJ's own code is under [PolyForm Noncommercial 1.0.0](LICENSE): free for non-commercial use, including study, research,
 teaching and personal projects. The models are not part of this repository. Each keeps its own licence (see [MODELS.md](MODELS.md)),
-and several are non-commercial or research-only.
+and some are non-commercial or state no licence at all.
 
 Required Notice: Copyright © 2026 AlterLab, Izmir University of Economics (https://github.com/AlterLab-IEU/AlterLab_Dekupaj)

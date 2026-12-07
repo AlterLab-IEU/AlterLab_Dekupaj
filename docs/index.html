@@ -59,7 +59,7 @@
     <div class="plate dl" id="download">
       <div>
         <div class="engrave">download <span lang="ja">ダウンロード</span></div>
-        <p>Free for non-commercial use. Nothing you open is uploaded. The installer is small. On first launch DEKUPAJ sets up its own Python and downloads its models, about 14 GB.</p>
+        <p>Free for non-commercial use. Nothing you open is uploaded. The installer is small. On first launch DEKUPAJ sets up its own Python and downloads its models, about 10 GB.</p>
         <div class="keys">
           <a class="key orange big" id="dlWin" href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-Setup-win-x64.exe"><i class="led"></i>windows <em>x64, .exe</em></a>
           <a class="key big" id="dlMac" href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg"><i class="led"></i>macOS <em>apple silicon, .dmg</em></a>
@@ -150,14 +150,14 @@
     <h2>Install <span lang="ja">インストール</span></h2>
     <ol class="steps">
       <li><h3>Download the installer</h3><p>About 140 MB for Windows or macOS. It carries the app, not the models.</p></li>
-      <li><h3>Let it set itself up</h3><p>On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 14 GB of models, with 28 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press <em>try again</em>: set-up carries on from where it stopped.</p></li>
+      <li><h3>Let it set itself up</h3><p>On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 10 GB of models, with 26 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press <em>try again</em>: set-up carries on from where it stopped.</p></li>
       <li><h3>Drop a file on it</h3><p>Any film, mix or song. On an RTX 5090 a 75 second film clip takes about a minute and a five minute song about four.</p></li>
     </ol>
     <div class="two">
       <div class="plate">
         <div class="engrave">windows 10 and 11</div>
         <ul>
-          <li>x64, 16 GB RAM, 28 GB free disk during setup, about 21 GB once installed</li>
+          <li>x64, 16 GB RAM, 26 GB free disk during setup, about 17 GB once installed</li>
           <li>An NVIDIA GPU with 8 GB or more is recommended (driver 570 or newer). Without one it runs on the processor, slowly.</li>
           <li>The installer is not code-signed. If SmartScreen appears, choose <em>More info</em>, then <em>Run anyway</em>.</li>
         </ul>
@@ -165,7 +165,7 @@
       <div class="plate">
         <div class="engrave">macOS 13 and later</div>
         <ul>
-          <li>Apple Silicon, 16 GB memory minimum, 32 GB comfortable, 28 GB free disk during setup.</li>
+          <li>Apple Silicon, 16 GB memory minimum, 32 GB comfortable, 26 GB free disk during setup.</li>
           <li>Separation runs on the Apple GPU from macOS 15, through MLX. On macOS 13 and 14 it runs on the processor, slower. On an M3 Max with 36 GB a seven minute song takes about 12 minutes, a quick split about 7.</li>
           <li>The app is not notarised. The first time, right-click it and choose <em>Open</em> (macOS 15: <em>System Settings, Privacy &amp; Security, Open Anyway</em>). If macOS says it is damaged, run <code>xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app</code></li>
         </ul>
@@ -175,7 +175,7 @@
 
   <section id="licences">
     <h2>Licences <span lang="ja">ライセンス</span></h2>
-    <p class="intro">DEKUPAJ's own code is free for non-commercial use under <a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>: study, research, teaching and personal projects. DEKUPAJ ships no model weights. It downloads each model from its publisher at a fixed version, and each keeps its own licence. Several are non-commercial or research-only. The full list is in <a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/blob/main/MODELS.md">MODELS.md</a>.</p>
+    <p class="intro">DEKUPAJ's own code is free for non-commercial use under <a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>: study, research, teaching and personal projects. DEKUPAJ ships no model weights. It downloads each model from its publisher at a fixed version, and each keeps its own licence. Some are non-commercial, and some state no licence at all. The full list is in <a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj/blob/main/MODELS.md">MODELS.md</a>.</p>
   </section>
 </main>
 
