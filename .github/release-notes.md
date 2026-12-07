@@ -1,9 +1,22 @@
-DEKUPAJ 3.3.4 - a fresh install gets every feature, and timecode is exact at 23.976.
+DEKUPAJ 3.3.5 - about 4.5 GB less to download, and every licence as its publisher states it.
 
 **Windows 10/11 x64**  `DEKUPAJ-Setup-win-x64.exe` · **macOS 13+, Apple Silicon**  `DEKUPAJ-mac-arm64.dmg`
 
-Before this release DEKUPAJ was installed on an empty folder and used from start to finish. That found things an
-update never shows, and they are fixed:
+A smaller set-up:
+
+- **About 10 GB of models to download instead of 14**, and about 17 GB on disk once installed instead of 21.
+  - Three of the speech and sound models came in two file formats and set-up fetched both. It now fetches the one the
+    engine reads (1.9 GB less).
+  - Type to isolate no longer needs CLAP's 2.2 GB training checkpoint or RoBERTa's weights (0.5 GB): AudioSep's own
+    checkpoint already holds the same CLAP model, bit for bit. Isolate returns exactly what it returned before.
+  - An install updated from 3.3.3 or 3.3.4 has those files removed during set-up.
+- **`MODELS.md` gives each licence as its publisher states it.** The vocal de-reverb model is GPL-3.0. Four of the
+  separation models state no licence, and one of them, the instrument-family model, comes from a re-upload. The vocals
+  model now downloads from its publisher's own page (the same file, checked by SHA-256).
+- The dialogue-gated loudness target is called `drama` in export names.
+
+In 3.3.4, DEKUPAJ was installed on an empty folder and used from start to finish. That found things an update never
+shows, and they were fixed:
 
 - **Pitch view and sung-note MIDI** answered an error on a fresh install: the library they use was not installed.
 - **Two voices talking at once** were not pulled apart in a film: the model that does it could not load one of its
@@ -66,11 +79,13 @@ From 3.3.3, which was not released on its own:
 - After setup the engine works offline and its log no longer fills with progress bars.
 - The same file now gives the same drum rows every time (the drum splitter used a random time shift on each run).
 
-Updating from 3.3.x: install over it. Setup runs again, adds what is missing (less than 1 GB on Windows; on a Mac it
-also swaps PyTorch, about 300 MB, and adds MLX on macOS 15+, about 250 MB installed) and keeps your models and projects.
+Updating from 3.3.x: install over it. Setup runs again, adds what is missing (less than 1 GB on Windows; on a Mac from
+3.3.2 it also swaps PyTorch, about 300 MB, and adds MLX on macOS 15+, about 250 MB installed), removes the files the
+engine never reads, and keeps your models and projects.
 
-The installers are small: on first launch DEKUPAJ installs its own Python and PyTorch and downloads about 14 GB of models
-(28 GB free during setup, about 21 GB once installed) into a folder you choose. Free for non-commercial use; see `MODELS.md` for each model's licence.
+The installers are small: on first launch DEKUPAJ installs its own Python and PyTorch and downloads about 10 GB of models
+(24 GB free during setup, about 17 GB once installed) into a folder you choose. Free for non-commercial use; see
+`MODELS.md` for each model's licence.
 
 - Windows: NVIDIA GPU recommended. Not code-signed: SmartScreen → *More info* → *Run anyway*.
 - macOS: not notarised. First launch: right-click → *Open* (macOS 15: System Settings → Privacy & Security → Open Anyway).

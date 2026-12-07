@@ -27,7 +27,7 @@ ROFORMERS = ["roformer-model-bs-roformer-vocals-revive-v3e-by-unwa", "roformer-m
 
 
 from tools.dl import say  # noqa: E402  one print lock for every thread
-from tools.pins import AUDIOSEP, CED_LABELS, DEEPFILTER, DEEPFILTER_BUILDS, DRUMSEP, FILES, HF, ROBERTA, point_main_at  # noqa: E402  a commit or a checksum for every download
+from tools.pins import AUDIOSEP, AUDIOSEP_SKIP, BIN_ONLY, CED_LABELS, DEEPFILTER, DEEPFILTER_BUILDS, DRUMSEP, FILES, HF, ROBERTA, point_main_at, weights  # noqa: E402  a commit or a checksum for every download
 
 
 def size(p: Path) -> str:
@@ -71,7 +71,7 @@ def lane_hf():
     say("ok  models/drumsep", size(M / "drumsep"))
     for rid, sha in HF.items():
         say("@@ get", rid)
-        snapshot_download(rid, revision=sha, allow_patterns=["*.json", "*.safetensors", "*.txt", "*.model", "*.py", "*.bin"] if "TIGER" not in rid else None)
+        snapshot_download(rid, revision=sha, allow_patterns=["*.json", "*.txt", "*.model", "*.py", weights(rid)] if "TIGER" not in rid else None)
         point_main_at(rid, sha)
         say("ok ", rid)
     # CED asks for this file by name when it loads. The engine runs offline, so without it there is no CED voter
@@ -81,10 +81,13 @@ def lane_hf():
     say("ok ", CED_LABELS[0] + "/" + CED_LABELS[2])
 
 
-# Byte-identical copies on Hugging Face's CDN, tried first: the publisher's GitHub release is slow for some users.
-# Every copy is checked against the sha256 bs-roformer-infer records for the publisher's file; a mismatch falls back.
+# Addresses tried before the one bs-roformer-infer records, each checked against the same sha256 (a mismatch falls back):
+# the publisher's own page for revive v3e, where the registry points at a copy, and a copy of the 53-stem model on
+# Hugging Face's CDN, because the publisher's GitHub release is slow for some users.
 MIRRORS = {"mvsep_mega_model_bs_roformer_53_stems_v1.ckpt":
-           ["https://huggingface.co/oulianov/mvsep_mega_53/resolve/main/mvsep_mega_model_bs_roformer_53_stems_v1.ckpt"]}
+           ["https://huggingface.co/oulianov/mvsep_mega_53/resolve/main/mvsep_mega_model_bs_roformer_53_stems_v1.ckpt"],
+           "bs_roformer_vocals_revive_v3e_unwa.ckpt":
+           ["https://huggingface.co/pcunwa/BS-Roformer-Revive/resolve/3f912884cdf9cbe8549297ce465f86a38572236c/bs_roformer_revive3e.ckpt"]}
 
 
 def roformer(slug):
@@ -111,13 +114,31 @@ def lane_audiosep():
     asep = TP / "AudioSep"
     if not (asep / "checkpoint" / "audiosep_base_4M_steps.ckpt").exists():
         say("@@ get", "AudioSep")
-        snapshot_download(AUDIOSEP[0], repo_type="space", revision=AUDIOSEP[1], local_dir=str(asep))
+        snapshot_download(AUDIOSEP[0], repo_type="space", revision=AUDIOSEP[1], local_dir=str(asep), ignore_patterns=[AUDIOSEP_SKIP])
     fac = asep / "models" / "CLAP" / "open_clip" / "factory.py"
     t = fac.read_text(encoding="utf-8")
     if "position_ids" not in t:  # newer transformers keep no position_ids buffer in RoBERTa
         t = t.replace("                model.load_state_dict(ckpt)", "                ckpt.pop(\"text_branch.embeddings.position_ids\", None)\n                model.load_state_dict(ckpt)", 1)
         fac.write_text(t, encoding="utf-8")
     say("ok  third_party/AudioSep", size(asep / "checkpoint"))
+
+
+def tidy():
+    """Files an older set-up fetched that the engine never reads: the .bin beside a model.safetensors, RoBERTa's weights,
+    CLAP's training checkpoint. Removing them gives an updated install the disk use of a new one."""
+    from huggingface_hub import constants
+
+    from tools.tidy import drop
+
+    cache = Path(constants.HF_HUB_CACHE)
+    freed = sum(drop(cache, rid, sha, ["pytorch_model.bin"], unless_missing="model.safetensors") for rid, sha in HF.items() if rid not in BIN_ONLY)
+    freed += drop(cache, ROBERTA[0], ROBERTA[1], ["model.safetensors", "pytorch_model.bin"])
+    clap = TP / "AudioSep" / AUDIOSEP_SKIP
+    if clap.is_file():
+        freed += clap.stat().st_size
+        clap.unlink()
+    if freed:
+        say("ok  removed", f"{freed / 2 ** 20:,.0f} MB of files the engine never reads")
 
 
 LANES = {"files": lane_files, "huggingface": lane_hf, "audiosep": lane_audiosep,
@@ -139,6 +160,10 @@ def run(name, fn):
 
 with ThreadPoolExecutor(6) as ex:
     errors = [e for e in ex.map(lambda kv: run(*kv), LANES.items()) if e]
+try:
+    tidy()
+except Exception as e:  # noqa: BLE001  nothing was lost: the files stay where they were
+    say("!! tidy:", e)
 midi = ROOT / ".venv-midi"
 say("MIDI env:", "ready" if midi.exists() else "missing - run tools/setup_midi (Windows: .ps1, macOS: .sh)")
 say("all models here:", size(M), "+ third_party", size(TP))

@@ -5,6 +5,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 ENGINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ENGINE))
 from tools import pins  # noqa: E402
@@ -61,3 +63,47 @@ def test_a_name_is_pointed_at_its_commit(tmp_path):
     assert ref.read_text("utf-8") == pins.HF["openai/whisper-large-v3-turbo"]
     pins.point_main_at("roberta-base", pins.ROBERTA[1], cache=tmp_path)  # a name without an owner
     assert (tmp_path / "models--roberta-base" / "refs" / "main").read_text("utf-8") == pins.ROBERTA[1]
+
+
+def test_weights_are_fetched_in_one_format():
+    """transformers reads model.safetensors when a repository has it; the .bin beside it was 1.9 GB fetched for nothing."""
+    assert pins.BIN_ONLY <= set(pins.HF)
+    assert {pins.weights(r) for r in pins.HF} == {"*.bin", "*.safetensors"}
+    assert all(pins.weights(r) == "*.bin" for r in pins.BIN_ONLY)
+    tree = ast.parse((ENGINE / "tools" / "fetch_models.py").read_text("utf-8"))
+    lists = [n for n in ast.walk(tree) if isinstance(n, ast.List) and any(isinstance(e, ast.Constant) and e.value == "*.json" for e in n.elts)]
+    assert len(lists) == 1
+    consts = {e.value for e in lists[0].elts if isinstance(e, ast.Constant)}
+    assert not consts & {"*.bin", "*.safetensors", "*.h5", "*.msgpack"}, "the weight format comes from pins.weights(), one per repository"
+    assert any(isinstance(e, ast.Call) and getattr(e.func, "id", "") == "weights" for e in lists[0].elts)
+
+
+def test_isolate_needs_neither_clap_checkpoint_nor_roberta_weights():
+    """AudioSep's checkpoint carries its CLAP query encoder (dekupaj/prompt.py fills CLAP from it): CLAP's 2.2 GB training
+    checkpoint and RoBERTa's weights are not downloaded, and older installs lose them in tidy()."""
+    assert not any(n.endswith((".safetensors", ".bin", ".h5", ".msgpack", ".ot")) for n in pins.ROBERTA[2])
+    assert {"config.json", "vocab.json", "merges.txt"} <= set(pins.ROBERTA[2])
+    src = (ENGINE / "tools" / "fetch_models.py").read_text("utf-8")
+    assert "ignore_patterns=[AUDIOSEP_SKIP]" in src and "tidy()" in src
+    prompt = (ENGINE / "dekupaj" / "prompt.py").read_text("utf-8")
+    assert pins.AUDIOSEP_SKIP.split("/")[-1] not in prompt and 'CLAP_Encoder(pretrained_path="")' in prompt
+
+
+def test_a_model_filled_from_a_bigger_checkpoint_has_nothing_left_random():
+    import torch
+
+    from dekupaj.prompt import fill
+
+    class Text(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.a, self.b = torch.nn.Linear(2, 2), torch.nn.Linear(2, 1)
+
+    full = {f"q.m.{k}": torch.full_like(v, 3.0) for k, v in Text().state_dict().items()}
+    t = Text()
+    fill(t, {**full, "q.m.text_branch.embeddings.position_ids": torch.arange(4), "other.w": torch.zeros(1)}, "q.m.")
+    assert all(torch.equal(v, torch.full_like(v, 3.0)) for v in t.state_dict().values())
+    with pytest.raises(RuntimeError, match="missing"):
+        fill(Text(), {k: v for k, v in full.items() if not k.endswith("b.bias")}, "q.m.")
+    with pytest.raises(RuntimeError, match="unexpected"):
+        fill(Text(), {**full, "q.m.c.weight": torch.zeros(1)}, "q.m.")

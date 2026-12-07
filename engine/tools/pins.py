@@ -18,14 +18,28 @@ HF = {
     "audeering/wav2vec2-large-robust-24-ft-age-gender": "bad2737f529168bc3d3fcd97edfaba9583c7d36d",
     "facebook/wav2vec2-base-960h": "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
 }
-# AudioSep's text encoder. Its code loads it by this old name (the repository is now FacebookAI/roberta-base).
+# Weights in one format only. transformers reads model.safetensors when a repository has it, so the pytorch_model.bin
+# beside it was downloaded for nothing (1.9 GB: AST, wav2vec2, the age/gender model). At these commits two repositories
+# have no safetensors file; they keep their .bin.
+BIN_ONLY = {"laion/clap-htsat-unfused", "microsoft/wavlm-base-plus-sv"}
+
+
+def weights(rid: str) -> str:
+    return "*.bin" if rid in BIN_ONLY else "*.safetensors"
+
+
+# AudioSep's text encoder: its tokenizer and its configuration. AudioSep's code asks for it by this old name (the
+# repository is now FacebookAI/roberta-base). Its weights are not fetched: AudioSep's checkpoint carries the trained ones.
 ROBERTA = ("roberta-base", "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
-           ["config.json", "vocab.json", "merges.txt", "tokenizer.json", "tokenizer_config.json", "model.safetensors"])
+           ["config.json", "vocab.json", "merges.txt", "tokenizer.json", "tokenizer_config.json"])
 # CED's own code (configuration_ced.py in mispeech/ced-base) reads its 527 AudioSet label names from this other
 # repository while the model loads. One 15 KB file; the weights beside it are not used and not fetched.
 CED_LABELS = ("topel/ConvNeXt-Tiny-AT", "e3eaf4c49769f034942da9062d0fee436657560b", "class_labels_indices.csv")
 DRUMSEP = ("Eddycrack864/Drumsep", "62c4a14a277a0342fa651dff8ce9f00216d6be35", "modelo_final.th")
 AUDIOSEP = ("Audio-AGI/AudioSep", "0807a713283035d8b0d0628f1b8e3d6580459f7b")  # a Space: its code is imported
+# Left out of the Space download: CLAP's training checkpoint, 2.2 GB, two thirds of it optimizer state. AudioSep's own
+# checkpoint holds the same 505 CLAP tensors bit for bit, and the engine fills CLAP from there (dekupaj/prompt.py).
+AUDIOSEP_SKIP = "checkpoint/music_speech_audioset_epoch_15_esc_89.98.pt"
 
 # plain files: url -> (bytes, sha256). A release asset or a record can be replaced under the same address.
 FILES = {

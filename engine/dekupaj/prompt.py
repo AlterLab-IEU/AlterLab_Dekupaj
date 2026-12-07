@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import sys
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -18,16 +19,51 @@ from .audio_io import DEV, SR, resample
 ROOT = Path(__file__).resolve().parents[1]
 AS = ROOT / "third_party" / "AudioSep"
 AS_SR = 32000
+QUERY = "query_encoder.model."  # where AudioSep's checkpoint keeps the CLAP query encoder
+# Buffers older transformers saved with RoBERTa and newer ones rebuild themselves: the checkpoint may carry them.
+REBUILT = ("text_branch.embeddings.position_ids", "text_branch.embeddings.token_type_ids")
+
+
+def fill(model: torch.nn.Module, state: dict, prefix: str, rebuilt=REBUILT) -> None:
+    """Load a model from the entries of a bigger checkpoint under prefix. Every parameter and buffer the model keeps
+    must come from it: one left out would stay random, and Isolate would return noise without an error."""
+    sub = {k[len(prefix):]: v for k, v in state.items() if k.startswith(prefix)}
+    missing, unexpected = model.load_state_dict(sub, strict=False)
+    extra = [k for k in unexpected if k not in rebuilt]
+    if missing or extra:
+        raise RuntimeError(f"the checkpoint does not fill the model: missing {missing[:3]}, unexpected {extra[:3]}")
+
+
+@contextmanager
+def _roberta_from_config(module):
+    """CLAP's code calls RobertaModel.from_pretrained("roberta-base"), which reads RoBERTa's weights only for CLAP's to
+    replace them. Build it from its configuration instead, so those weights need not be downloaded."""
+    real = module.RobertaModel
+
+    class FromConfig:
+        @staticmethod
+        def from_pretrained(name, *args, **kwargs):
+            from transformers import RobertaConfig
+
+            return real(RobertaConfig.from_pretrained(name))
+
+    module.RobertaModel = FromConfig
+    try:
+        yield
+    finally:
+        module.RobertaModel = real
 
 
 @lru_cache(None)
 def audiosep():
-    if not (AS / "checkpoint" / "audiosep_base_4M_steps.ckpt").exists():
+    ckpt = AS / "checkpoint" / "audiosep_base_4M_steps.ckpt"
+    if not ckpt.exists():
         raise RuntimeError("AudioSep is not installed: python tools/fetch_models.py")
     sys.path.insert(0, str(AS))
     cwd = os.getcwd()
     os.chdir(AS)  # its CLAP code opens a few files by relative path
     try:
+        import models.CLAP.open_clip.model as clap_model
         from models.clap_encoder import CLAP_Encoder
         from utils import load_ss_model, parse_yaml
 
@@ -36,10 +72,16 @@ def audiosep():
         sc = getattr(_np, "_core", _np.core).multiarray.scalar
         safe = [(sc, "numpy.core.multiarray.scalar"), _np.dtype] + [(type(_np.dtype(t)), f"numpy.dtypes.{n}") for t, n in
                                                                    (("float64", "Float64DType"), ("float32", "Float32DType"), ("int64", "Int64DType"), ("int32", "Int32DType"))]
-        with torch.serialization.safe_globals(safe):  # the checkpoints carry numpy scalars in their metadata; still weights-only
-            q = CLAP_Encoder(pretrained_path=str(AS / "checkpoint" / "music_speech_audioset_epoch_15_esc_89.98.pt")).eval()
-            m = load_ss_model(configs=parse_yaml(str(AS / "config" / "audiosep_base.yaml")),
-                              checkpoint_path=str(AS / "checkpoint" / "audiosep_base_4M_steps.ckpt"), query_encoder=q).eval().to(DEV)
+        with torch.serialization.safe_globals(safe):  # the checkpoint carries numpy scalars in its metadata; still weights-only
+            # AudioSep's checkpoint carries its whole query encoder: the 505 CLAP tensors equal CLAP's own release bit for
+            # bit. So CLAP is built empty and filled from it, and neither CLAP's 2.2 GB checkpoint nor RoBERTa's weights
+            # are needed.
+            state = torch.load(ckpt, map_location="cpu", mmap=True, weights_only=True)["state_dict"]
+            with _roberta_from_config(clap_model):
+                q = CLAP_Encoder(pretrained_path="").eval()
+            fill(q.model, state, QUERY)
+            del state
+            m = load_ss_model(configs=parse_yaml(str(AS / "config" / "audiosep_base.yaml")), checkpoint_path=str(ckpt), query_encoder=q).eval().to(DEV)
     finally:
         os.chdir(cwd)
     m.ss_model.sampling_rate = AS_SR  # chunk_inference reads it; the released model never sets it
