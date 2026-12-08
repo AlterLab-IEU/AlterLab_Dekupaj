@@ -1,7 +1,7 @@
-"""Turn the 53-stem model's guesses into rows that add back to the input exactly.
+"""Turn a model's guesses into rows that add back to the input exactly (the drum kit in a song).
 
-The model's outputs overlap: parents (drums, keys, strings...) repeat their children, and some heads hear the same
-instrument (piano and digital piano). Here the guesses only shape soft masks; the audio always comes from the input:
+Guesses can overlap: a parent can repeat its children (the tree), and two heads can hear the same sound. Here the
+guesses only shape soft masks; the audio always comes from the input:
 
 1. candidates = the leaf stems, plus for each top-level family what the family head hears beyond its leaves
    (for drums that is mostly cymbals), in the power domain
@@ -80,7 +80,7 @@ def partition(x: np.ndarray, parts: dict[str, np.ndarray], tree: dict, *, floor_
             continue
         chosen.append(k)
     chosen = chosen[:max_n]
-    log("rows from the 53-stem guesses: " + ", ".join(f"{k} {level[k]:.0f}" for k in chosen)
+    log("rows from the guesses: " + ", ".join(f"{k} {level[k]:.0f}" for k in chosen)
         + (f"; merged: {', '.join(dropped)}" if dropped else ""))
 
     # ---- pass 2: masks, cut the input

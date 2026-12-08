@@ -1,7 +1,7 @@
 """DEKUPAJ pipeline: one file in, a bench out.
 
 decode -> music / dialogue / effects (Bandit v2, TTA) -> leaked voices back to dialogue, singing kept apart
--> instruments (53-stem BS-RoFormer) -> effects found and named on UCS (three voters) -> vocal sounds back to the actor
+-> drums, bass, other (Mini-BS-RoFormer V2.5) -> effects found and named on UCS (three voters) -> vocal sounds back to the actor
 -> speakers (diarization) + timed words -> crosstalk split (TIGER) -> music cues -> rows on disk + project.json
 """
 from __future__ import annotations
@@ -195,7 +195,7 @@ def run(pdir: Path, library, settings: dict | None = None) -> dict:
                 log(f"{len(talk)} spoken passages moved to dialogue, {len(regs) - len(talk)} sung passages kept apart")
 
         # ---- instruments
-        stage("Separating instruments (53 classes)", 0.28)
+        stage("Drums, bass and other in the music", 0.28)
         rows: list[dict] = []
         audio_of: dict[str, np.ndarray] = {}
 
@@ -207,11 +207,11 @@ def run(pdir: Path, library, settings: dict | None = None) -> dict:
             rows.append({"id": rid, "group": group, "name": name, "file": f"rows/{rid}.wav", "preview": f"preview/{rid}.flac",
                          "peaks": peaks(audio, 3000), "level": round(rms_db(audio), 1), "items": items or [], **extra})
 
-        mdb = rms_db(music_inst)
-        if mdb > -55:
+        fams = None
+        if rms_db(music_inst) > -55:
             from .gpu import free_models
-            free_models()  # the 53-stem model is the biggest: give it the whole cap
-        mega = retry_oom(engines.roformer_separate, engines.MEGA, music_inst) if mdb > -55 else None
+            free_models()
+            fams = retry_oom(engines.families, music_inst)
         cues = music_cues(music)
 
         # ---- effects
@@ -293,12 +293,14 @@ def run(pdir: Path, library, settings: dict | None = None) -> dict:
 
         # ---- instrument rows (split earlier; kept for here so the rows read in order)
         stage("Building instrument rows", 0.82)
-        if mega is not None:
-            parts = mega
-            parts.pop("rest", None)
-            from .partition import partition
-            cut, _ = partition(music_inst, parts, engines.STEM_TREE, floor_db=-50, rel_db=24, max_n=int(settings.get("max_instruments", 8)), log=log)
-            other = cut.pop("other")
+        if fams is not None:
+            # the model's own drums and bass; everything else in the music bed (what it hears as voice included: in a
+            # film that may be speech) and what it leaves over is OTHER, so the music rows add back to the music
+            other = music_inst - fams["drums"] - fams["bass"]
+            cut = {k: fams[k] for k in ("drums", "bass") if rms_db(fams[k]) > -60}
+            for k in ("drums", "bass"):
+                if k not in cut:
+                    other = other + fams[k]
             for k, v in sorted(cut.items(), key=lambda kv: -rms_db(kv[1])):
                 add_row("music", f"m_{re.sub('[^a-z0-9]+', '_', k.lower())}", nice(k), v, kind="instrument", stem=k)
             if rms_db(other) > -60:

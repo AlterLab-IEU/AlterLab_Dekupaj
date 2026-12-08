@@ -18,6 +18,11 @@ from dekupaj.gpu import free_models  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 J = here / "jamendolyrics"
+if not (J / "JamendoLyrics.csv").exists():  # JamendoLyrics (CC licensed songs), pinned to one commit
+    from huggingface_hub import snapshot_download
+
+    snapshot_download("jamendolyrics/jamendolyrics", repo_type="dataset", revision="de188c963fd4539bc769b3feb83582e5a9595e36",
+                      allow_patterns=["JamendoLyrics.csv", "lyrics/*", "subsets/en/mp3/*"], local_dir=J)  # mp3/ only holds links into subsets/
 songs = []
 meta = next(J.rglob("JamendoLyrics.csv"), None)
 english = None
@@ -28,7 +33,7 @@ if meta:
     lang = next((k for k in rows[0] if k.lower().startswith("lang")), None)
     if key and lang:
         english = {Path(r[key]).stem for r in rows if r[lang].lower().startswith("en")}
-for mp3 in sorted(J.rglob("*.mp3")):
+for mp3 in sorted(p for p in J.rglob("*.mp3") if p.stat().st_size > 10_000):  # not the git links in mp3/
     txt = next((p for p in J.rglob(f"{mp3.stem}.txt") if "lyrics" in str(p).lower()), None)
     if txt and (english is None or mp3.stem in english):
         songs.append((mp3, txt))
@@ -60,7 +65,7 @@ def path_dekupaj(mix):
     v = engines.roformer_separate(engines.VOCALS, mix)
     vox = v[next(k for k in v if "vocal" in k.lower() and k != "rest")]
     free_models()
-    kp = engines.roformer_separate("roformer-model-bs-roformer-karaoke-by-becruily", vox)
+    kp = engines.roformer_separate(engines.KARAOKE, vox)
     lead = kp["Vocals"] if "Vocals" in kp else next(x for k, x in kp.items() if k != "rest")  # raw split, as song mode now
     free_models()
     dry, _ = engines.dereverb(lead)

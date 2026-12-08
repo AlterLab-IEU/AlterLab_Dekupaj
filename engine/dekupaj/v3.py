@@ -383,7 +383,7 @@ def pads(pdir: Path, p: dict, practice: dict, secs: list[dict]) -> list[dict]:
             if e > best:
                 best, bt = e, t
         add("VOCAL CHOP", "oneshot", _fade(x[:, int(bt * SR): int((bt + beat) * SR)], 0.003, 0.02), row=lead["id"], at=round(bt, 3))
-    fams = [("DRUMS", {"drums"}), ("BASS", {"bass"}), ("GUITARS", {"guitars"}), ("KEYS", {"keys"}), ("VOCALS", {"vocals"})]
+    fams = [("DRUMS", {"drums"}), ("BASS", {"bass"}), ("GUITARS", {"guitars"}), ("KEYS", {"keys"}), ("OTHER", {"other"}), ("VOCALS", {"vocals"})]
     for nm, gs in fams:
         rs = _rows(p, gs)
         if not rs:

@@ -14,6 +14,9 @@ const e = new Engine({
   const t0 = Date.now();
   await e.setup({ models, midi: true });
   console.log(`## setup ${((Date.now() - t0) / 60000).toFixed(1)} min, gpu ${e.gpu}`);
+  // MIDI export imports these; setuptools 82 and numpy 2 broke them unnoticed (fixed in 3.4.0). Logged, not fatal: MIDI is optional.
+  const mi = require("child_process").spawnSync(e.midiPy, ["-c", "from basic_pitch import ICASSP_2022_MODEL_PATH; from basic_pitch.inference import Model, predict; print('ok')"], { encoding: "utf8" });
+  console.log(mi.status === 0 ? "## midi import ok" : `## midi import FAILED ${(mi.stderr || String(mi.error)).trim().split("\n").slice(-1)[0]}`);
   const url = await e.start();
   const body = await new Promise((r, j) => http.get(`${url}/api/projects`, (res) => { let s = ""; res.on("data", (d) => (s += d)); res.on("end", () => r(s)); }).on("error", j));
   console.log("## api", url, body.slice(0, 80));

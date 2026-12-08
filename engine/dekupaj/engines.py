@@ -2,7 +2,8 @@
 
 - Bandit v2 (Watcharasupat et al., code Apache-2.0, weights CC BY-SA 4.0): music / dialogue / effects, 48 kHz, per channel.
 - DBS-TIGER (Apache-2.0): a second opinion on the same three stems, mono.
-- BS-RoFormer via bs-roformer-infer (MIT): a vocal model for leaked voices and the MVSep 53-stem model for instruments.
+- BS-RoFormer via bs-roformer-infer (MIT): anvuew's vocal, lead / backing and de-reverb models (weights GPL-3.0).
+- Mini-BS-RoFormer V2.5 (HiDolen, CC BY-NC 4.0): drums, bass, other.
 """
 from __future__ import annotations
 
@@ -24,8 +25,10 @@ ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "models"
 BANDIT_REPO = ROOT / "third_party" / "bandit-v2"
 BANDIT_SR = 48000
-VOCALS = "roformer-model-bs-roformer-vocals-revive-v3e-by-unwa"
-MEGA = "roformer-model-bs-roformer-mvsep-mega-53-stems"
+VOCALS = "roformer-model-bs-roformer-vocals-ft1-by-anvuew"
+KARAOKE = "roformer-model-bs-roformer-karaoke-by-anvuew"
+FAMILIES = "HiDolen/Mini-BS-RoFormer-V2.5-46.2M"  # pinned in tools/pins.py; its code runs from the cache (trust_remote_code)
+FAMILY_STEMS = ("bass", "drums", "other", "vocals")  # the order the model returns them in
 
 # Called once per model chunk as TICK(done, total) while a long pass runs (the film split, a RoFormer, transcription).
 # The pipeline sets it to move the stage label and to stop a cancelled job inside the pass (it raises), not only
@@ -280,7 +283,7 @@ def split_three(mix: np.ndarray, mode: str = "tta+residual", w: float = 0.75) ->
     return wiener(mix, {k: w * b[k] + (1 - w) * d[k] for k in b})
 
 
-# ---------------------------------------------------------------- BS-RoFormer (vocals, 53 instruments)
+# ---------------------------------------------------------------- BS-RoFormer (vocals, lead / backing, de-reverb)
 @lru_cache(None)
 def roformer(slug: str):
     cfg, model = _load_roformer(slug)
@@ -312,9 +315,9 @@ def _load_roformer(slug: str):
 
 def _mlx_wanted() -> bool:
     """Run the BS-RoFormers with MLX: on the Apple GPU, when mlx is installed (setup adds it on macOS 15+).
-    DEKUPAJ_BACKEND=torch / mlx forces either. Measured on an M3 Max against torch 2.15 fp16: vocals 1.40x, SW 1.71x,
-    53 stems 1.32x, lead/backing 1.87x, de-reverb 1.88x; float32 runs of both agree at 54-92 dB (the lead/backing model
-    is the least stable of the five: dither at -140 dBFS moves torch's own output by 7-23 dB)."""
+    DEKUPAJ_BACKEND=torch / mlx forces either. Measured on an M3 Max against torch 2.15 fp16 with the 3.3 models: vocals
+    1.40x, families 1.71x, 53 stems 1.32x, lead/backing 1.87x, de-reverb 1.88x; float32 runs of both agree at 54-92 dB.
+    The 3.4 families model is not a bs-roformer-infer model and runs on torch."""
     want = os.environ.get("DEKUPAJ_BACKEND", "").strip().lower()
     if want == "torch" or (want != "mlx" and DEV != "mps"):
         return False
@@ -353,7 +356,7 @@ class _FullLength(torch.nn.Module):
 
 _BASE: dict[str, int] = {}  # slug -> the model's own chunk size
 _SHRINK: dict[str, int] = {}  # slug -> 1, 2, 4: how far the chunk had to shrink to fit under the GPU cap
-GROUP = 8  # stems per mask / ISTFT group in many-stem models (the 53-stem model)
+GROUP = 8  # stems per mask / ISTFT group in many-stem models (more than GROUP mask estimators)
 
 
 def _chunk_attr(cfg):
@@ -626,41 +629,44 @@ def _roformer_once(slug: str, x: np.ndarray) -> dict[str, np.ndarray]:
     return out
 
 
-# The 53-stem model is a tree, not a partition: each parent stem also holds its children's sound.
-STEM_TREE = {
-    "vocal": ("lead-vocal", "back-vocal"),
-    "keys": ("piano", "digital-piano", "organ", "synth", "harpsichord"),
-    "drums": ("kick", "snare", "hh", "toms"),
-    "guitar": ("acoustic-guitar", "electric-guitar"),
-    "strings": ("bowed_strings", "violin", "viola", "cello", "double-bass", "harp"),
-    "bowed_strings": ("violin", "viola", "cello", "double-bass"),
-    "brass": ("trumpet", "trombone", "tuba", "french-horn"),
-    "woodwind": ("flute", "clarinet", "oboe", "bassoon", "saxophone"),
-    "wind": ("woodwind", "brass", "flute", "clarinet", "oboe", "bassoon", "saxophone", "harmonica"),
-    "percussion": ("congas", "tambourine", "triangle", "timpani", "bells", "glockenspiel", "marimba", "wind-chimes"),
-}
+# ---------------------------------------------------------------- drums, bass, other (Mini-BS-RoFormer V2.5)
+@lru_cache(None)
+def families_model():
+    from transformers import AutoModel
+
+    return AutoModel.from_pretrained(FAMILIES, trust_remote_code=True).to(DEV).eval()
 
 
-def _db(x: np.ndarray) -> float:
-    return float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-20))
-
-
-def flatten_stems(parts: dict[str, np.ndarray], floor_db: float = -60.0) -> dict[str, np.ndarray]:
-    """Turn the tree into disjoint stems. A parent keeps only what its audible children do not explain, under the
-    name 'other <parent>'; when the children explain it (residual 10 dB down or more) the parent is dropped.
-    Deepest parents first, so 'bowed_strings' is settled before 'strings'."""
-    out = dict(parts)
-    for parent in sorted(STEM_TREE, key=lambda p: sum(1 for c in STEM_TREE[p] if c in STEM_TREE)):
-        if parent not in out:
-            continue
-        kids = [k for c in STEM_TREE[parent] for k in (c, f"other {c}") if k in out and _db(out[k]) > floor_db]
-        if not kids:
-            continue
-        pv = out.pop(parent)
-        rest = pv - sum(out[c] for c in kids)
-        if _db(rest) > _db(pv) - 10 and _db(rest) > floor_db:
-            out[f"other {parent}"] = rest.astype(np.float32)
-    return out
+def families(x: np.ndarray, piece_s: float = 60.0, fade_s: float = 2.0) -> dict[str, np.ndarray]:
+    """(2, n) at 44.1 kHz -> {bass, drums, other, vocals}, the model's own waveforms (they need not add up to x: the
+    caller puts the leftover in OTHER). Long input runs in piece_s pieces joined with fade_s crossfades, so a feature's
+    music bed never sits on the GPU at once; TICK counts pieces."""
+    m = families_model()
+    n = x.shape[1]
+    step, fade = int(piece_s * SR), int(fade_s * SR)
+    spans = []
+    for s0 in range(0, n, step):
+        a, b = max(0, s0 - fade), min(n, s0 + step + fade)
+        spans.append((a, b))
+        if b >= n:
+            break
+    out = {k: np.zeros((2, n), np.float32) for k in FAMILY_STEMS}
+    weight = np.zeros(n, np.float32)
+    for i, (a, b) in enumerate(spans):
+        with torch.inference_mode():
+            y = m.separate(torch.from_numpy(np.ascontiguousarray(x[:, a:b])).float().to(DEV), batch_size=4, verbose=False)
+        y = y.float().cpu().numpy()
+        w = np.ones(b - a, np.float32)
+        if a > 0:
+            w[: 2 * fade] = np.linspace(0, 1, 2 * fade, dtype=np.float32)
+        if b < n:
+            w[-2 * fade:] = np.minimum(w[-2 * fade:], np.linspace(1, 0, 2 * fade, dtype=np.float32))
+        for k, v in zip(FAMILY_STEMS, y):
+            out[k][:, a:b] += v * w
+        weight[a:b] += w
+        tick(i + 1, len(spans))
+    weight[weight < 1e-6] = 1.0
+    return {k: v / weight for k, v in out.items()}
 
 
 DRUMSEP = MODELS / "drumsep" / "modelo_final.th"   # inagoy/drumsep (MIT), HDemucs trained on drum stems
@@ -709,7 +715,7 @@ def dereverb(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def release() -> None:
-    for f in (bandit, dbs, roformer, drumsep_model):
+    for f in (bandit, dbs, roformer, drumsep_model, families_model):
         f.cache_clear()
     from .gpu import empty_cache
 

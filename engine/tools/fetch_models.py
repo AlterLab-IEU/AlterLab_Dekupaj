@@ -21,9 +21,12 @@ TP = ROOT / "third_party"
 WHERE = [M / "bandit" / "checkpoint-multi.ckpt", M / "diar" / "nemo_en_titanet_large.onnx", M / "diar" / "seg.tar.bz2"]  # tools/pins.py FILES, in order
 REPOS = {"bandit-v2": ("kwatcharasupat/bandit-v2", "d5563d9031e95fdaa3e5a73d5020b9a0df61adb6"),
          "TIGER": ("JusperLee/TIGER", "9f18d4a10a7137e1ce8052cfb62215179f1287b6")}
-ROFORMERS = ["roformer-model-bs-roformer-vocals-revive-v3e-by-unwa", "roformer-model-bs-roformer-mvsep-mega-53-stems",
-             "roformer-model-bs-roformer-sw-by-jarredou", "roformer-model-bs-roformer-karaoke-by-becruily",
+ROFORMERS = ["roformer-model-bs-roformer-vocals-ft1-by-anvuew", "roformer-model-bs-roformer-karaoke-by-anvuew",
              "roformer-model-bs-roformer-dereverb-by-anvuew-sdr-22-5050"]
+# What set-up up to 3.3.5 fetched for the vocals, the families, the 53 instruments and lead / backing. Their publishers
+# state no licence, so 3.4 uses other models; tidy() removes these from an updated install.
+OLD_ROFORMERS = ["roformer-model-bs-roformer-vocals-revive-v3e-by-unwa", "roformer-model-bs-roformer-mvsep-mega-53-stems",
+                 "roformer-model-bs-roformer-sw-by-jarredou", "roformer-model-bs-roformer-karaoke-by-becruily"]
 
 
 from tools.dl import say  # noqa: E402  one print lock for every thread
@@ -82,12 +85,11 @@ def lane_hf():
 
 
 # Addresses tried before the one bs-roformer-infer records, each checked against the same sha256 (a mismatch falls back):
-# the publisher's own page for revive v3e, where the registry points at a copy, and a copy of the 53-stem model on
-# Hugging Face's CDN, because the publisher's GitHub release is slow for some users.
-MIRRORS = {"mvsep_mega_model_bs_roformer_53_stems_v1.ckpt":
-           ["https://huggingface.co/oulianov/mvsep_mega_53/resolve/main/mvsep_mega_model_bs_roformer_53_stems_v1.ckpt"],
-           "bs_roformer_vocals_revive_v3e_unwa.ckpt":
-           ["https://huggingface.co/pcunwa/BS-Roformer-Revive/resolve/3f912884cdf9cbe8549297ce465f86a38572236c/bs_roformer_revive3e.ckpt"]}
+# the registry follows each repository's main branch; these are the publisher's files at the commit 3.4 was tested with.
+MIRRORS = {"bs_roformer_ft1_anvuew_sdr_12.55.ckpt":
+           ["https://huggingface.co/anvuew/BS-RoFormer/resolve/24988f47270cb3529b62c4f3bbb8234f4586de9b/bs_roformer_ft1_anvuew_sdr_12.55.ckpt"],
+           "karaoke_bs_roformer_anvuew.ckpt":
+           ["https://huggingface.co/anvuew/karaoke_bs_roformer/resolve/0d4423d42e12cf2ba39ae09171028507b8a2a7be/karaoke_bs_roformer_anvuew.ckpt"]}
 
 
 def roformer(slug):
@@ -125,10 +127,11 @@ def lane_audiosep():
 
 def tidy():
     """Files an older set-up fetched that the engine never reads: the .bin beside a model.safetensors, RoBERTa's weights,
-    CLAP's training checkpoint. Removing them gives an updated install the disk use of a new one."""
+    CLAP's training checkpoint, the four separation models 3.4 replaced. Removing them gives an updated install the disk
+    use of a new one."""
     from huggingface_hub import constants
 
-    from tools.tidy import drop
+    from tools.tidy import drop, drop_dirs
 
     cache = Path(constants.HF_HUB_CACHE)
     freed = sum(drop(cache, rid, sha, ["pytorch_model.bin"], unless_missing="model.safetensors") for rid, sha in HF.items() if rid not in BIN_ONLY)
@@ -137,6 +140,7 @@ def tidy():
     if clap.is_file():
         freed += clap.stat().st_size
         clap.unlink()
+    freed += drop_dirs(M / "roformer", OLD_ROFORMERS)
     if freed:
         say("ok  removed", f"{freed / 2 ** 20:,.0f} MB of files the engine never reads")
 

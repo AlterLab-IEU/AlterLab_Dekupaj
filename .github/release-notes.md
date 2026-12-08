@@ -1,8 +1,33 @@
-DEKUPAJ 3.3.5 - about 4.5 GB less to download, and every licence as its publisher states it.
+DEKUPAJ 3.4.0 - every model it downloads states its licence.
 
 **Windows 10/11 x64**  `DEKUPAJ-Setup-win-x64.exe` · **macOS 13+, Apple Silicon**  `DEKUPAJ-mac-arm64.dmg`
 
-A smaller set-up:
+Four of the separation models in 3.3 stated no licence. 3.4 replaces them with models whose publishers state one:
+
+- **Vocals:** anvuew's BS-RoFormer (GPL-3.0) instead of Revive v3e. It is the better vocal model: on MUSDB18 it beat
+  Revive v3e on 11 of 12 test songs, by 0.9 dB on average. Singing left in a film's music uses it too.
+- **Lead and backing vocals:** anvuew's karaoke model (GPL-3.0) instead of becruily's.
+- **Drums, bass and the rest:** Mini-BS-RoFormer V2.5 by HiDolen (CC BY-NC 4.0) instead of BS-RoFormer SW. A film's
+  music now gets the same rows: drums, bass, other.
+- **A song now comes apart into vocals, drums, bass and other.** The guitars and keys rows, and the named instruments
+  inside the families (strings, horns, synths and so on), came from the models without a licence and are not in 3.4.
+  The drum kit stays: kick, snare, cymbals and toms, from DrumSep (MIT).
+- **Measured** on MUSDB18's 14 validation songs (V2.5 was trained on the test songs): 12.26 dB SDR over vocals, drums,
+  bass and other, against 9.29 dB for Demucs htdemucs_ft, ahead on all 14. Against 3.3's models on the same songs a
+  typical song comes out about 0.5 dB lower, mostly in the drums, with better vocals. It can miss a synthesised bass:
+  in our own test song, 25 seconds of it land in other. Lyrics (word error rate 0.19) and sung pitch (RPA 0.976,
+  note F 0.63) measure as they did in 3.3.
+- **About 2.3 GB less to download** (about 8 GB of models), about 15 GB on disk once installed.
+- **Updating** removes the four old models (2.8 GB) along with the files 3.3.5 already removed. Projects made with
+  3.3 open as they were.
+- On a Mac the drums, bass and other model runs on PyTorch (the Apple GPU), not on MLX. The other separation models
+  still run on MLX on macOS 15 and later.
+- `MODELS.md` lists every model with its licence; WavLM's is now given (CC BY-SA 3.0).
+- **MIDI export works again.** It answered an error: setuptools 82 dropped a module that Basic Pitch's resampler
+  imports, and on Windows the TensorFlow under Basic Pitch cannot import next to numpy 2. Set-up now pins both in the
+  MIDI environment, and updating repairs an existing install. Checked on Windows; the setuptools pin covers a Mac too.
+
+In 3.3.5, a smaller set-up:
 
 - **About 10 GB of models to download instead of 14**, and about 17 GB on disk once installed instead of 21.
   - Three of the speech and sound models came in two file formats and set-up fetched both. It now fetches the one the
@@ -10,9 +35,7 @@ A smaller set-up:
   - Type to isolate no longer needs CLAP's 2.2 GB training checkpoint or RoBERTa's weights (0.5 GB): AudioSep's own
     checkpoint already holds the same CLAP model, bit for bit. Isolate returns exactly what it returned before.
   - An install updated from 3.3.3 or 3.3.4 has those files removed during set-up.
-- **`MODELS.md` gives each licence as its publisher states it.** The vocal de-reverb model is GPL-3.0. Four of the
-  separation models state no licence, and one of them, the instrument-family model, comes from a re-upload. The vocals
-  model now downloads from its publisher's own page (the same file, checked by SHA-256).
+- **`MODELS.md` gives each licence as its publisher states it.**
 - The dialogue-gated loudness target is called `drama` in export names.
 
 In 3.3.4, DEKUPAJ was installed on an empty folder and used from start to finish. That found things an update never
@@ -79,12 +102,11 @@ From 3.3.3, which was not released on its own:
 - After setup the engine works offline and its log no longer fills with progress bars.
 - The same file now gives the same drum rows every time (the drum splitter used a random time shift on each run).
 
-Updating from 3.3.x: install over it. Setup runs again, adds what is missing (less than 1 GB on Windows; on a Mac from
-3.3.2 it also swaps PyTorch, about 300 MB, and adds MLX on macOS 15+, about 250 MB installed), removes the files the
-engine never reads, and keeps your models and projects.
+Updating from 3.3.x: install over it. Setup runs again, downloads the three new models (about 0.5 GB), removes the
+four old ones and the files the engine never reads (7.4 GB on an install made by 3.3.3), and keeps your projects.
 
-The installers are small: on first launch DEKUPAJ installs its own Python and PyTorch and downloads about 10 GB of models
-(26 GB free during setup, about 17 GB once installed) into a folder you choose. Free for non-commercial use; see
+The installers are small: on first launch DEKUPAJ installs its own Python and PyTorch and downloads about 8 GB of models
+(24 GB free during setup, about 15 GB once installed) into a folder you choose. Free for non-commercial use; see
 `MODELS.md` for each model's licence.
 
 - Windows: NVIDIA GPU recommended. Not code-signed: SmartScreen → *More info* → *Run anyway*.

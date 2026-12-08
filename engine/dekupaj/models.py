@@ -48,29 +48,6 @@ def separate_dnr(mix: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return fit(music), fit(sfx), fit(speech)
 
 
-# ---------- instruments ----------
-@lru_cache(None)
-def demucs6():
-    from demucs.pretrained import get_model
-
-    m = get_model("htdemucs_6s")
-    m.to(DEV).eval()
-    return m
-
-
-def separate_instruments(music: np.ndarray) -> dict[str, np.ndarray]:
-    from demucs.apply import apply_model
-
-    m = demucs6()
-    wav = torch.from_numpy(music).float()
-    ref = wav.mean(0)
-    mu, sd = ref.mean(), ref.std() + 1e-8
-    with torch.inference_mode():
-        out = apply_model(m, ((wav - mu) / sd)[None], device=DEV, shifts=1, split=True, overlap=0.25, progress=False)[0]
-    out = out * sd + mu
-    return {name: out[i].cpu().numpy().astype(np.float32) for i, name in enumerate(m.sources)}
-
-
 # ---------- speech ----------
 @lru_cache(None)
 def whisper():
@@ -204,7 +181,7 @@ def clap_text_bank(prompts: tuple[str, ...]) -> np.ndarray:
 
 
 def unload_all() -> None:
-    for f in (dnr, demucs6, whisper, speaker_model, ast, panns, clap, clap_text_bank):
+    for f in (dnr, whisper, speaker_model, ast, panns, clap, clap_text_bank):
         f.cache_clear()
     from .gpu import empty_cache
 

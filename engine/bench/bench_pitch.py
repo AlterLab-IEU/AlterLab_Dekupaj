@@ -3,12 +3,13 @@
 (MIR-1K was the plan; mirlab.org no longer serves it and the Zenodo copy is restricted.)
 Conditions on all 40:
   clean    - the solo voice, DEKUPAJ's pitch reader (torchcrepe full, viterbi, periodicity 0.45, loudness gate)
-  mix      - the voice + a MUSDB18 test accompaniment (drums+bass+other) at 0 dB, the reader straight on the mix
-  dekupaj  - that mix through DEKUPAJ's vocal model (revive v3e), then the reader  <- what the bench does in a song
+  mix      - the voice + a MUSDB18 test accompaniment (drums+bass+other, bench/musdb.py) at 0 dB, the reader straight on the mix
+  dekupaj  - that mix through DEKUPAJ's vocal model (anvuew's BS-RoFormer), then the reader  <- what the bench does in a song
   pyin     - librosa pYIN on clean and on the mix (baseline)
 f0: mir_eval.melody RPA / RCA / OA / VR / VFA.  Notes: mir_eval.transcription F (onset 50 ms, 50 cents; and with offsets),
 mean over both annotators, DEKUPAJ's notes (v3._notes) vs Basic Pitch (Spotify) on the same audio."""
 import json
+import os
 import subprocess
 import sys
 import time
@@ -52,7 +53,10 @@ from dekupaj.audio_io import resample  # noqa: E402
 from dekupaj.gpu import free_models  # noqa: E402
 
 dev = "cuda" if torch.cuda.is_available() else "cpu"
-MUS = sorted({p.name.rsplit(".", 2)[0] for p in (ROOT / "bench" / "musdb" / "test").glob("*.drums.mp3")})
+sys.path.insert(0, str(ROOT / "bench"))
+from musdb import fetch as musdb_fetch, stem as musdb_stem, test_names  # noqa: E402
+
+MUS = test_names()
 
 
 def ann(w, kind):
@@ -124,8 +128,8 @@ for i, w in enumerate(wavs):
     y, sr = librosa.load(w, sr=44100, mono=True)
     # accompaniment: a MUSDB18 test track, 60 s in, at the voice's RMS (0 dB)
     name = MUS[i % len(MUS)]
-    acc = sum(librosa.load(ROOT / "bench" / "musdb" / "test" / f"{name}.{s}.mp3", sr=44100, mono=True, offset=60.0, duration=len(y) / sr + 0.1)[0][: len(y)]
-              for s in ("drums", "bass", "other"))
+    stems = musdb_fetch("test", name)
+    acc = sum(musdb_stem(stems, s, offset=60.0, seconds=len(y) / sr + 0.1).mean(0)[: len(y)] for s in ("drums", "bass", "other"))
     acc = np.pad(acc, (0, max(0, len(y) - len(acc))))[: len(y)]
     acc *= np.sqrt(np.mean(y ** 2) / (np.mean(acc ** 2) + 1e-12))
     mix = y + acc
@@ -151,7 +155,7 @@ free_models()
 
 # Basic Pitch on the same clean and separated voices (its own venv)
 bp = {}
-bp_py = ROOT / ".venv-midi" / "Scripts" / "python.exe"
+bp_py = Path(os.environ.get("DK_MIDI_PY") or ROOT / ".venv-midi" / "Scripts" / "python.exe")  # DK_MIDI_PY: another MIDI environment
 script = TMP / "bp_run.py"
 script.write_text('''import json, sys
 from pathlib import Path

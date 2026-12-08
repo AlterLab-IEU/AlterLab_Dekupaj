@@ -7,7 +7,7 @@ import pytest
 
 ENGINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ENGINE))
-from tools.tidy import drop  # noqa: E402
+from tools.tidy import drop, drop_dirs  # noqa: E402
 
 RID, SHA = "org/model", "a" * 40
 
@@ -52,3 +52,14 @@ def test_a_linked_blob_goes_unless_another_snapshot_links_to_it(tmp_path):
     assert drop(tmp_path, RID, SHA, ["pytorch_model.bin", "model.safetensors"]) == 5
     assert not (blobs / "x").exists() and (blobs / "y").exists()  # the older snapshot still links to y
     assert not (s / "pytorch_model.bin").is_symlink() and (old / "pytorch_model.bin").exists()
+
+
+def test_a_replaced_model_folder_goes_and_nothing_else(tmp_path):
+    for name in ("old-a", "old-b", "kept"):
+        d = tmp_path / name
+        d.mkdir()
+        (d / "w.ckpt").write_bytes(b"x" * 5)
+    (tmp_path / "old-a" / "cfg.yaml").write_bytes(b"y" * 3)
+    assert drop_dirs(tmp_path, ["old-a", "old-b", "missing", "", "../kept"]) == 13
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["kept"]
+    assert (tmp_path / "kept" / "w.ckpt").exists()

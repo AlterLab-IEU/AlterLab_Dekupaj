@@ -18,7 +18,7 @@
 
 <h3>Take a film or a song apart</h3>
 
-<p><em>DEKUPAJ un-mixes finished sound on your own computer. A film becomes music, dialogue and effects,<br>with every speaker and every line. A song becomes vocals, drums, bass, guitars and keys.<br>Then you play the parts like a mixing desk.</em></p>
+<p><em>DEKUPAJ un-mixes finished sound on your own computer. A film becomes music, dialogue and effects,<br>with every speaker and every line. A song becomes vocals, drums, bass and the rest.<br>Then you play the parts like a mixing desk.</em></p>
 
 <p>
 <a href="#download-and-install"><b>Download »</b></a> ·
@@ -64,7 +64,7 @@ Music, dialogue and effects, then every speaker, every line and every named soun
 <td align="center" valign="top" width="25%">
 <img src=".github/readme/tab-song.svg" width="170" alt="Song">
 <br><br>
-Vocals, drums, bass, guitars and keys, with the lyrics, chords and sections.
+Vocals, drums, bass and the rest, with the lyrics, chords and sections.
 </td>
 <td align="center" valign="top" width="25%">
 <img src=".github/readme/tab-bench.svg" width="170" alt="Bench">
@@ -109,7 +109,7 @@ DEKUPAJ (デクパージュ, from *découpage*: cutting a film into its shots) t
 
 | Group | What you get |
 |---|---|
-| Music | Each instrument on its own row, and every cue listed with its times |
+| Music | Drums, bass and the rest of the score on rows of their own, the singing apart, and every cue listed with its times |
 | Dialogue | Every speaker separated, every line written out and timed, two voices talking at once pulled apart, room reverb and background noise on rows of their own |
 | Effects | Each sound found and named from the UCS list: car pass, door, footsteps |
 
@@ -119,12 +119,13 @@ DEKUPAJ (デクパージュ, from *découpage*: cutting a film into its shots) t
 |---|---|
 | Vocals | Lead, backing and the lead's reverb, with the lyrics timed word by word |
 | Drums | Kick, snare, toms and cymbals |
-| Bass, guitars, keys | Each on its own rows, with strings, wind and whatever is left |
+| Bass | On its own row |
+| Other | Everything else in the arrangement on one row, named by what it sounds like |
 | The map | Tempo, key, chords, bars, sections and the sung pitch |
 
 Everything runs on your machine. There is no account and nothing you open is uploaded. With every row at its original level, the rows add up to the file you dropped in.
 
-<img src="docs/shots/bench_film.jpg" width="100%" alt="The DEKUPAJ bench with a film clip open: the picture and the speakers' lines on the left, the music rows with their instruments on the right.">
+<img src="docs/shots/bench_film.jpg" width="100%" alt="The DEKUPAJ bench with a film clip open: the picture and the speakers' lines on the left, the music, dialogue and effects rows on the right.">
 
 <sub>The bench with a film clip open. Tears of Steel, CC BY 3.0, Blender Foundation, mango.blender.org.</sub>
 
@@ -138,7 +139,7 @@ Everything runs on your machine. There is no account and nothing you open is upl
 | **macOS 13 and later, Apple Silicon**<br>[DEKUPAJ-mac-arm64.dmg](https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg) | 16 GB memory minimum, 32 GB comfortable. The Apple GPU is used from macOS 15 |
 
 1. **Download the installer.** It is about 140 MB and carries the app, not the models.
-2. **Let it set itself up.** On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 10 GB of models, with 26 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press *try again*: set-up carries on from where it stopped.
+2. **Let it set itself up.** On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 8 GB of models, with 24 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press *try again*: set-up carries on from where it stopped.
 3. **Drop a file on it.** Any film, mix or song. On an RTX 5090 a 75 second film clip takes about a minute and a five minute song about four. On an M3 Max with 36 GB a seven minute song takes about 12 minutes, a quick split about 7.
 
 > [!NOTE]
@@ -177,18 +178,18 @@ Public test sets. Where another method ran on the same clips with the same metri
 |---|---|---|
 | Film into music, dialogue and effects. DnR v3, 22 tracks, SI-SDR | **11.46 dB** | |
 | Dialogue only, the same 22 tracks, SI-SDR | **15.00 dB** | |
-| Song stems. MUSDB18 test, 12 songs, SDR over vocals, drums, bass, other | **10.33 dB** | htdemucs_ft 7.87 dB |
+| Song stems. MUSDB18 validation, 14 songs, SDR over vocals, drums, bass, other | **12.26 dB** | htdemucs_ft 9.29 dB |
 | Who speaks when. VoxConverse, 12 files, DER ↓ | **4.9 %** | speaker count exact on 8 of 12 |
 | Effects named right. ESC-50, 200 clips | **69 %** | |
 | Lyrics. JamendoLyrics, 10 songs, WER ↓ | **0.19** | Whisper on the mix 0.74 |
 | Type to isolate. ESC-50 two-sound mixes, SI-SDR | **6.12 dB** | the mixture −0.07 dB |
 | Section boundaries. SALAMI, 12 songs, F at 3 s | **0.42** | librosa agglomerative 0.22 |
 | Sung pitch inside a band mix. vocadito, 40 excerpts, RPA | **0.976** | pYIN on the mix 0.29 |
-| Sung notes to MIDI. vocadito, note F | **0.63** | Basic Pitch 0.49 to 0.51 |
+| Sung notes to MIDI. vocadito, note F | **0.63** | Basic Pitch 0.49 to 0.50 |
 | All rows at unity against the original, null test ↓ | **−144 dB** | |
 
 All numbers are from one RTX 5090 machine. The scripts for the song, lyrics, isolate, section and pitch rows are in
-`engine/bench/`.
+`engine/bench/`. The song row uses MUSDB18's validation songs: the drums, bass and other model was trained on its test songs.
 
 <br>
 
@@ -263,6 +264,6 @@ More from the lab, all open on GitHub:
 
 DEKUPAJ's own code is under [PolyForm Noncommercial 1.0.0](LICENSE): free for non-commercial use, including study, research,
 teaching and personal projects. The models are not part of this repository. Each keeps its own licence (see [MODELS.md](MODELS.md)),
-and some are non-commercial or state no licence at all.
+and some are non-commercial or share-alike.
 
 Required Notice: Copyright © 2026 AlterLab, Izmir University of Economics (https://github.com/AlterLab-IEU/AlterLab_Dekupaj)

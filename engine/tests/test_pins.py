@@ -16,7 +16,7 @@ SHA = re.compile(r"[0-9a-f]{40}")
 
 def test_every_repository_is_at_a_full_commit():
     commits = list(pins.HF.values()) + [pins.ROBERTA[1], pins.DRUMSEP[1], pins.AUDIOSEP[1], pins.CED_LABELS[1]]
-    assert len(pins.HF) == 9 and all(SHA.fullmatch(c) for c in commits)
+    assert len(pins.HF) == 10 and all(SHA.fullmatch(c) for c in commits)
 
 
 def test_set_up_passes_a_commit_to_every_hub_download():
@@ -107,3 +107,36 @@ def test_a_model_filled_from_a_bigger_checkpoint_has_nothing_left_random():
         fill(Text(), {k: v for k, v in full.items() if not k.endswith("b.bias")}, "q.m.")
     with pytest.raises(RuntimeError, match="unexpected"):
         fill(Text(), {**full, "q.m.c.weight": torch.zeros(1)}, "q.m.")
+
+
+def _list(src: str, name: str) -> list[str]:
+    node = next(n.value for n in ast.parse(src).body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == name)
+    return [ast.literal_eval(e) for e in node.elts]
+
+
+def test_set_up_fetches_no_separation_model_without_a_stated_licence():
+    """3.4: Revive v3e, BS-RoFormer SW, MVSep mega 53 and becruily's karaoke model state no licence. Set-up no longer
+    fetches them and tidy() removes them from an updated install; their replacements are anvuew's GPL-3.0 models and
+    HiDolen's Mini-BS-RoFormer V2.5 (CC BY-NC 4.0)."""
+    src = (ENGINE / "tools" / "fetch_models.py").read_text("utf-8")
+    now, old = _list(src, "ROFORMERS"), _list(src, "OLD_ROFORMERS")
+    assert now == ["roformer-model-bs-roformer-vocals-ft1-by-anvuew", "roformer-model-bs-roformer-karaoke-by-anvuew",
+                   "roformer-model-bs-roformer-dereverb-by-anvuew-sdr-22-5050"]
+    assert len(old) == 4 and not set(old) & set(now)
+    assert "drop_dirs(M / \"roformer\", OLD_ROFORMERS)" in src
+    for slug in old:  # nothing outside the clean-up list names them
+        assert src.count(slug) == 1
+    assert pins.HF["HiDolen/Mini-BS-RoFormer-V2.5-46.2M"] == "7c9eaec2623374cdaacc199304fb56cbae3a42d5"
+    eng = (ENGINE / "dekupaj" / "engines.py").read_text("utf-8")
+    assert 'VOCALS = "roformer-model-bs-roformer-vocals-ft1-by-anvuew"' in eng
+    assert 'KARAOKE = "roformer-model-bs-roformer-karaoke-by-anvuew"' in eng
+    assert 'FAMILIES = "HiDolen/Mini-BS-RoFormer-V2.5-46.2M"' in eng
+    code = "\n".join(f.read_text("utf-8") for f in (ENGINE / "dekupaj").glob("*.py"))
+    for name in ("revive", "jarredou", "mega-53", "becruily", "htdemucs"):
+        assert name not in code, name
+
+
+def test_the_anvuew_checkpoints_come_from_a_fixed_commit():
+    src = (ENGINE / "tools" / "fetch_models.py").read_text("utf-8")
+    urls = re.findall(r"https://huggingface\.co/anvuew/[^\"]+", src)
+    assert len(urls) == 2 and all(SHA.search(u) for u in urls)

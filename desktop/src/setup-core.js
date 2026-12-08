@@ -196,7 +196,7 @@ class Engine {
         "-r", this.packLibs ? path.join(this.pack.dir, this.pack.libs.requirements) : "requirements.txt"]) },
       { id: "ffmpeg", label: "ffmpeg + ffprobe", gb: 0.15, fn: () => this.ffmpeg() },
     ];
-    if (models) S.push({ id: "models", label: this.pack ? "models · from the installer" : "models · about 10 GB", gb: 10, fn: () => this.models() });
+    if (models) S.push({ id: "models", label: this.pack ? "models · from the installer" : "models · about 8 GB", gb: 8, fn: () => this.models() });
     if (midi) S.push({ id: "midi", label: "midi (basic pitch)", gb: 0.9, optional: true, fn: () => this.midi() });
     S.push({ id: "check", label: "check", gb: 0, fn: () => this.check() });
     // the package cache holds a second copy of every wheel (~6 GB); the environments are complete without it
@@ -301,8 +301,11 @@ class Engine {
 
   async midi() {
     const pack = this.packLibs && this.pack.libs.midi;
+    // resampy, under basic-pitch, imports pkg_resources, which setuptools 82 removed; off a Mac basic-pitch also brings
+    // TensorFlow 2.14, which fails to import next to numpy 2. Pinned in 3.4.0; an update repairs an existing environment.
+    const libs = ["basic-pitch[onnx]>=0.4", "setuptools<82", ...(MAC ? [] : ["numpy<2"])];
     await this.run(this.uv, ["venv", "--allow-existing", ...(pack ? ["--offline"] : []), "--python", "3.11", ".venv-midi"]);
-    await this.run(this.uv, ["pip", "install", "--python", this.midiPy, ...(pack ? [...this.offline, "-r", path.join(this.pack.dir, pack)] : ["basic-pitch[onnx]>=0.4"])]);
+    await this.run(this.uv, ["pip", "install", "--python", this.midiPy, ...(pack ? [...this.offline, "-r", path.join(this.pack.dir, pack)] : libs)]);
   }
 
   check() {

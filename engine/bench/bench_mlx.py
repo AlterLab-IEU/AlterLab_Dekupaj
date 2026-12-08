@@ -1,9 +1,10 @@
-"""MLX vs PyTorch for the five BS-RoFormers on a Mac: time, and distance from a float32 PyTorch run.
-.venv/bin/python -I bench/bench_mlx.py <audio file> [seconds=30] [vocals sw mega karaoke dereverb]
+"""MLX vs PyTorch for the BS-RoFormers on a Mac: time, and distance from a float32 PyTorch run.
+.venv/bin/python -I bench/bench_mlx.py <audio file> [seconds=30] [vocals karaoke dereverb]
 For each model the same clip goes through engines._demix (torch) and mlx_roformer.demix (MLX) at float32 and at the
 default half precision; times are the second of two runs. Reference: torch float32. The lead/backing and de-reverb
 models get the vocal stem of the clip, as in a song split. Results also go to bench/mlx_<host>.json.
 
+Measured with the 3.3 models (the vocal, family and lead/backing models were replaced in 3.4; not run again yet).
 M3 Max, 36 GB, macOS 27.2, torch 2.15.0, mlx 0.32.5, 30 s (time: torch fp16 -> MLX fp16; dB: vs torch fp32):
   vocals    25.8 -> 17.7 s   torch fp16 43.0 dB   MLX fp16 36.7   MLX fp32 61.1
   SW        14.9 ->  8.5 s              59.3            60.7            84.1
@@ -27,7 +28,7 @@ os.chdir(ROOT)
 from dekupaj import engines, gpu, mlx_roformer as mr, song  # noqa: E402
 from dekupaj.audio_io import decode  # noqa: E402
 
-SLUGS = {"vocals": engines.VOCALS, "sw": song.SW, "mega": engines.MEGA, "karaoke": song.KARAOKE, "dereverb": engines.DEREVERB}
+SLUGS = {"vocals": engines.VOCALS, "karaoke": song.KARAOKE, "dereverb": engines.DEREVERB}
 
 
 def sdr(ref: np.ndarray, est: np.ndarray) -> float:

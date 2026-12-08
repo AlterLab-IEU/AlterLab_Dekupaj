@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DEKUPAJ · AlterLab</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151515'/%3E%3Crect x='6' y='6' width='9' height='20' fill='%23FF5A1F'/%3E%3Crect x='17' y='6' width='9' height='9' fill='%23F0F0EC'/%3E%3Ccircle cx='21.5' cy='21.5' r='4.5' fill='%233FE08F'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=3.3.5">
+<link rel="stylesheet" href="style.css?v=3.4.0">
 </head>
 <body>
 <header class="top">
@@ -19,7 +19,7 @@
     <b>44.1</b>
     <span>khz · bwf<br>aaf · ucs 8.2.1</span>
   </div>
-  <p class="jp" lang="ja">デクパージュは、映画の音を音楽・セリフ・効果音に切り分けるツールです。曲ならボーカル・ドラム・ベース・ギターにも。処理はすべてこのマシン上で行われます。</p>
+  <p class="jp" lang="ja">デクパージュは、映画の音を音楽・セリフ・効果音に切り分けるツールです。曲ならボーカル・ドラム・ベースなどにも。処理はすべてこのマシン上で行われます。</p>
   <nav id="benchNav" hidden><span id="projName" class="pname"></span></nav>
 </header>
 
@@ -27,7 +27,7 @@
 <main id="projects" class="view">
   <section class="hero">
     <h1><span class="rule">DK/<b>01</b></span><span class="rule">DEKUPAJ</span><span class="rule">SOUND SPLITTER<sup>™</sup></span></h1>
-    <p class="sub">FILM SOUND UN-MIXER <span lang="ja">デクパージュ</span><small>film: music · dialogue · effects — song: vocals · drums · bass · guitars · keys · horns · local</small></p>
+    <p class="sub">FILM SOUND UN-MIXER <span lang="ja">デクパージュ</span><small>film: music · dialogue · effects — song: vocals · drums · bass · other · local</small></p>
   </section>
 
   <section class="plate drop" id="drop" tabindex="0" aria-label="Drop a film or sound file, or press Enter to choose one">
@@ -35,7 +35,7 @@
     <div class="slot" aria-hidden="true"><i></i><i></i><i></i></div>
     <div>
       <h2 class="engrave">input <span lang="ja">インプット</span></h2>
-      <p>Drop a film, a mix or a song on this plate. A film comes apart into music, dialogue and effects, then speakers and named sounds; a song into vocals, drums, bass, guitars, keys and every other part.</p>
+      <p>Drop a film, a mix or a song on this plate. A film comes apart into music, dialogue and effects, then speakers and named sounds; a song into lead and backing vocals, the drum kit, bass and everything else.</p>
       <div class="modekeys" id="modeKeys" role="group" aria-label="What is this file?">
         <button type="button" class="key tg" data-mode="auto" aria-pressed="true"><i class="led"></i>auto</button>
         <button type="button" class="key tg" data-mode="film" aria-pressed="false"><i class="led"></i>film</button>
@@ -146,7 +146,7 @@
           <option value="karaoke">karaoke — no lead</option>
           <option value="rhythm">drums + bass</option>
           <option value="nodrums">no drums</option>
-          <option value="wide">wide — guitars and keys apart</option>
+          <option value="wide">wide — backing and instruments spread</option>
         </select>
       </div>
     </div>
@@ -211,12 +211,12 @@
 </dialog>
 
 <datalist id="ucsNames"></datalist>
-<script src="fx.js?v=3.3.5"></script>
-<script src="app.js?v=3.3.5"></script>
-<script src="tools.js?v=3.3.5"></script>
-<script src="v3.js?v=3.3.5"></script>
-<script src="v31.js?v=3.3.5"></script>
-<script src="v32.js?v=3.3.5"></script>
-<script src="v33.js?v=3.3.5"></script>
+<script src="fx.js?v=3.4.0"></script>
+<script src="app.js?v=3.4.0"></script>
+<script src="tools.js?v=3.4.0"></script>
+<script src="v3.js?v=3.4.0"></script>
+<script src="v31.js?v=3.4.0"></script>
+<script src="v32.js?v=3.4.0"></script>
+<script src="v33.js?v=3.4.0"></script>
 </body>
 </html>

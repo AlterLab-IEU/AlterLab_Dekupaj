@@ -2,6 +2,7 @@
 ends up with the same files as a new one."""
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 
@@ -35,4 +36,16 @@ def drop(cache: Path | str, rid: str, sha: str, names: list[str], unless_missing
         elif p.is_file():
             freed += p.stat().st_size
             p.unlink()
+    return freed
+
+
+def drop_dirs(root: Path | str, names: list[str]) -> int:
+    """Delete these folders directly under root (a model folder per name), nothing else. Returns bytes freed."""
+    root = Path(root)
+    freed = 0
+    for name in names:
+        d = root / name
+        if name and "/" not in name and "\\" not in name and d.is_dir() and not d.is_symlink():
+            freed += sum(f.stat().st_size for f in d.rglob("*") if f.is_file() and not f.is_symlink())
+            shutil.rmtree(d)
     return freed

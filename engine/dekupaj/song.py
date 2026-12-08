@@ -1,14 +1,13 @@
 """Music mode: a song in, every part out.
 
-1. vocals            dedicated vocal model (revive v3e) -> vocals / instrumental
-2. families          BS-RoFormer SW (6 stems) on the instrumental -> drums, bass, guitar, piano, other
-3. inside families   the MVSep 53-stem model listens to the instrumental once; its guesses become soft masks inside
-                     each family stem: kick / snare / hi-hat / toms / cymbals in the drums, electric / acoustic in the
-                     guitars, synth / organ / strings / brass / winds in "other" (dekupaj.partition)
-4. lead / backing    karaoke model on the vocals
+1. vocals            anvuew's BS-RoFormer vocal model (GPL-3.0) -> vocals / instrumental
+2. families          Mini-BS-RoFormer V2.5 (CC BY-NC 4.0) on the instrumental -> drums, bass, other
+3. drum kit          DrumSep (MIT) on the drums -> kick / snare / cymbals / toms, as soft masks (dekupaj.partition)
+4. lead / backing    anvuew's karaoke model on the vocals
 5. lyrics            timed words (Whisper) on the lead vocal
 6. tempo and key
-Every cut is mask x input with masks that sum to one, so the rows always add back to the mix.
+Whatever a model leaves over goes to OTHER, so the rows always add back to the mix. Guitars, keys and named
+instruments inside the families came from models that state no licence; they are not in 3.4.
 """
 from __future__ import annotations
 
@@ -24,8 +23,7 @@ from .events import describe_music
 from .gpu import free_models, retry_oom
 from .partition import partition
 
-SW = "roformer-model-bs-roformer-sw-by-jarredou"
-KARAOKE = "roformer-model-bs-roformer-karaoke-by-becruily"
+KARAOKE = engines.KARAOKE
 
 GROUPS = [("vocals", "VOCALS"), ("drums", "DRUMS"), ("bass", "BASS"), ("guitars", "GUITARS"), ("keys", "KEYS"),
           ("strings", "STRINGS"), ("horns", "HORNS & WINDS"), ("other", "OTHER")]
@@ -123,17 +121,6 @@ def tempo_and_key(drums: np.ndarray, harm: np.ndarray) -> dict:
             "beats": [round(float(b), 3) for b in beats]}
 
 
-def _pick(parts: dict, fams: set[str]) -> dict:
-    """The 53-stem guesses that belong to these families (leaves and their family heads)."""
-    out = {}
-    for k, v in parts.items():
-        if k in ("rest", "vocal", "lead-vocal", "back-vocal"):
-            continue
-        if family(k) in fams or (k == "guitar" and "guitars" in fams) or (k in ("wind", "brass", "woodwind") and "horns" in fams):
-            out[k] = v
-    return out
-
-
 def _band_split(x: np.ndarray, lo_hz: float = 4500.0, hi_hz: float = 7500.0) -> tuple[np.ndarray, np.ndarray]:
     """Zero-phase crossover (smooth between lo_hz and hi_hz); low + high == x exactly."""
     X = np.fft.rfft(x.astype(np.float64), axis=1)
@@ -166,56 +153,33 @@ def run_song(pdir: Path, mix: np.ndarray, settings: dict, log, stage) -> dict:
     log(f"vocals {rms_db(vox):.1f} dB, instrumental {rms_db(inst):.1f} dB")
 
     # ---- 2. families
-    stage("Drums, bass, guitar, piano, other", 0.14)
+    stage("Drums, bass, other", 0.14)
     free_models()
-    sw = retry_oom(engines.roformer_separate, SW, inst)
-    sw.pop("rest", None)
-    fam = {k: v for k, v in sw.items()}  # raw model output: the Wiener re-cut cost 3 dB on drums and bass (bench/musdb_ablate.py)
+    fam = retry_oom(engines.families, inst)
     left = inst - sum(fam.values())
-    fam["other"] = fam["other"] + left if "other" in fam else left  # exact partition of the instrumental
+    fam["other"] = fam["other"] + left  # exact partition of the instrumental
     if "vocals" in fam:  # what the family model still hears as voice belongs to the vocals
         vox = vox + fam.pop("vocals")
     log("families: " + ", ".join(f"{k} {rms_db(v):.0f}" for k, v in fam.items()))
 
-    # ---- 3. inside the families
-    stage("Separating instruments (53 classes)", 0.26)
+    # ---- 3. the drum kit
+    stage("Splitting the drum kit", 0.26)
     free_models()
-    mega = retry_oom(engines.roformer_separate, engines.MEGA, inst)
-    stage("Cutting every family apart", 0.42)
     cut: dict[str, list[tuple[str, np.ndarray]]] = {}
-
-    def split_family(stem_audio: np.ndarray, fams: set[str], group: str, rest_name: str, **kw) -> None:
-        guesses = _pick(mega, fams)
-        if rms_db(stem_audio) < -55:
-            return
-        if not guesses:
-            cut.setdefault(group, []).append((rest_name, stem_audio))
-            return
-        parts, _ = partition(stem_audio, guesses, engines.STEM_TREE, log=log, **kw)
-        other = parts.pop("other")
-        for k, v in parts.items():
-            g = family(k) if group == "other" else group
-            cut.setdefault(g if g != "other" else "other", []).append((k, v))
-        cut.setdefault(group, []).append((rest_name, other))
-
     drums = fam.get("drums", np.zeros_like(inst))
     ds = engines.drumsep(drums) if rms_db(drums) > -55 else None
-    if ds is not None:  # DrumSep for the kit, the 53-stem heads only for hand percussion
-        guesses = {**ds, **{k: v for k, v in mega.items() if k in ("percussion",) + FAMILY_PERC}}
-        parts, _ = partition(drums, guesses, {"percussion": FAMILY_PERC}, rel_db=36, max_n=8, log=log)
+    if ds is not None:
+        parts, _ = partition(drums, ds, {}, rel_db=36, max_n=8, log=log)
         rest = parts.pop("other")
         cut.setdefault("drums", []).extend(parts.items())
         cut["drums"].append(("other drums*", rest))
-        log("drums: DrumSep kick / snare / cymbals / toms, plus " + (", ".join(k for k in parts if k not in ds) or "no hand percussion"))
-    else:
-        split_family(drums, {"drums"}, "drums", "other drums*", rel_db=36, max_n=8)
-    split_family(fam.get("guitar", np.zeros_like(inst)), {"guitars"}, "guitars", "guitar*", rel_db=24, max_n=3)
-    split_family(fam.get("other", np.zeros_like(inst)), {"keys", "strings", "horns", "other"}, "other", "other*", rel_db=30, max_n=10)
+        log("drums: DrumSep kick / snare / cymbals / toms")
+    elif rms_db(drums) > -55:
+        cut["drums"] = [("other drums*", drums)]
     if "bass" in fam:
         cut.setdefault("bass", []).append(("bass", fam["bass"]))
-    if "piano" in fam:
-        cut.setdefault("keys", []).insert(0, ("piano*", fam["piano"]))
-    del mega
+    if rms_db(fam["other"]) > -55:
+        cut["other"] = [("other*", fam["other"])]
     free_models()
 
     # Quick split (settings["quick"]): stems only. The three vocal steps below take about 40 % of a song's time on an

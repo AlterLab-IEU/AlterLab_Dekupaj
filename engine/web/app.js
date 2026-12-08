@@ -29,7 +29,7 @@ const KINDS = {
     ["clips", "Clips — every sound and line as its own file"], ["timeline", "Timeline — AAF, FCP XML and OTIO with stems"], ["upmix", "Surround — 5.1 or 7.1 bed from the rows"],
     ["subtitles", "Subtitles — from the timed lines"], ["cues", "Music cue sheet"], ["catalog", "Catalog — everything, listed"]],
   song: [["mix", "Mix — what the bench plays"], ["inst", "Instrumental — everything but the vocals"], ["acap", "A cappella — the vocals alone"],
-    ["stems", "Stems — one file per row (kick, snare, bass, piano…)"], ["groups", "Group stems — vocals, drums, bass, guitars, keys…"],
+    ["stems", "Stems — one file per row (lead vocal, kick, snare, bass…)"], ["groups", "Group stems — vocals, drums, bass, other"],
     ["midi", "MIDI — every part as notes, drums on channel 10"], ["pads", "Sample pads — one-shots and bar loops, with BPM and key"], ["upmix", "Surround — 5.1 or 7.1 from the stems"], ["subtitles", "Lyrics — LRC, SRT, VTT or text"], ["catalog", "Catalog — everything, listed"]],
 };
 const BLEED_MAX = 0.4;

@@ -17,6 +17,7 @@ HF = {
     "JusperLee/DBS-TIGER-DnR": "22da7d4cd3ea63f9365181008bff1c0d2ab6fb2b",
     "audeering/wav2vec2-large-robust-24-ft-age-gender": "bad2737f529168bc3d3fcd97edfaba9583c7d36d",
     "facebook/wav2vec2-base-960h": "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
+    "HiDolen/Mini-BS-RoFormer-V2.5-46.2M": "7c9eaec2623374cdaacc199304fb56cbae3a42d5",  # drums, bass, other; runs the code in the repository
 }
 # Weights in one format only. transformers reads model.safetensors when a repository has it, so the pytorch_model.bin
 # beside it was downloaded for nothing (1.9 GB: AST, wav2vec2, the age/gender model). At these commits two repositories

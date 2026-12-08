@@ -18,3 +18,6 @@ engine/tools/bin/
 .DS_Store
 ci/
 overrides/
+engine/bench/musdb/
+engine/bench/jamendolyrics/
+engine/bench/data/
