@@ -23,7 +23,7 @@
   <a class="word" href="#top" aria-label="DEKUPAJ by AlterLab">dekupaj<small>by alterlab</small></a>
   <svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="48" r="9"/><circle cx="48" cy="48" r="9"/><path d="M22 41 46 6M42 41 18 6"/><path d="M4 26h56" stroke-dasharray="3 3"/></svg>
   <div class="spec"><b>DK/01</b><span>film &amp; music<br>un-mixer</span></div>
-  <div class="spec"><b>3.3</b><span>windows<br>macOS</span></div>
+  <div class="spec"><b>3.5</b><span>windows<br>macOS</span></div>
   <nav aria-label="Sections">
     <a href="#apart">what comes apart</a><a href="#bench">the bench</a><a href="#measured">measured</a><a href="#install">install</a>
     <a href="https://github.com/AlterLab-IEU/AlterLab_Dekupaj">github</a>
@@ -152,8 +152,8 @@
     <h2>Install <span lang="ja">インストール</span></h2>
     <ol class="steps">
       <li><h3>Download the installer</h3><p>About 140 MB for Windows or macOS. It carries the app, not the models.</p></li>
-      <li><h3>Let it set itself up</h3><p>On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 8 GB of models, with 24 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press <em>try again</em>: set-up carries on from where it stopped.</p></li>
-      <li><h3>Drop a file on it</h3><p>Any film, mix or song. On an RTX 5090 a 75 second film clip takes about a minute and a five minute song about four.</p></li>
+      <li><h3>Let it set itself up</h3><p>On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 8 GB of models, with 24 GB free while it works and about 15 GB in use afterwards. Our set-ups took between 25 minutes and an hour and a half, depending mostly on the connection. If a download stops, press <em>try again</em>: set-up carries on from where it stopped.</p></li>
+      <li><h3>Drop a file on it</h3><p>Any film, mix or song. On an RTX 5090 a 75-second film clip takes one to two minutes and a five-minute song about three. Nothing you open is uploaded, and after set-up DEKUPAJ works offline.</p></li>
     </ol>
     <div class="two">
       <div class="plate">
@@ -167,7 +167,7 @@
       <div class="plate">
         <div class="engrave">macOS 26 and 27</div>
         <ul>
-          <li>Apple Silicon, 16 GB memory minimum, 32 GB comfortable, 24 GB free disk during setup.</li>
+          <li>Apple Silicon, 16 GB memory minimum, 32 GB comfortable, 24 GB free disk during setup, about 15 GB once installed.</li>
           <li>Separation runs on the Apple GPU. On an M3 Max with 36 GB, version 3.3 took about 12 minutes for a seven minute song; 3.5 has not been timed on a Mac yet.</li>
           <li>The app is not notarised. The first time, open it and close the warning, then go to <em>System Settings, Privacy &amp; Security</em> and press <em>Open Anyway</em>. If macOS says it is damaged, run <code>xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app</code></li>
         </ul>

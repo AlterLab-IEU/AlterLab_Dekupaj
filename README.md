@@ -84,20 +84,20 @@ No account and no upload. Your GPU, your folder, your files.
 
 ## Contents
 
-<details open>
-<summary><b>Click to expand or collapse</b></summary>
-<br>
-
 - [What comes apart](#what-comes-apart)
+- [Who it is for](#who-it-is-for)
 - [Download and install](#download-and-install)
+- [Your files and privacy](#your-files-and-privacy)
+- [Updating and uninstalling](#updating-and-uninstalling)
 - [On the bench](#on-the-bench)
+- [How it works](#how-it-works)
 - [Measured](#measured)
+- [Known limitations](#known-limitations)
+- [Getting help](#getting-help)
 - [Run from source](#run-from-source)
 - [For developers](#for-developers)
 - [Sister projects](#sister-projects)
 - [Licence](#licence)
-
-</details>
 
 <br>
 
@@ -133,6 +133,17 @@ Everything runs on your machine. There is no account and nothing you open is upl
 
 <br>
 
+## Who it is for
+
+- **Students and teachers** of film sound and music production, who want to hear how a finished mix was built, part by part.
+- **Editors and sound designers** who need dialogue, music and effects stems, or an M&E, from a clip that only exists as a mix.
+- **Musicians** who want to practise along with a recording, slow it down, change its key or loop a difficult bar.
+- **Researchers** who need separated stems, transcripts and timings from audio they are allowed to work with.
+
+DEKUPAJ is free for non-commercial use. Use it on material you have the right to work with.
+
+<br>
+
 ## Download and install
 
 | Installer | You need |
@@ -141,8 +152,8 @@ Everything runs on your machine. There is no account and nothing you open is upl
 | **macOS 26 Tahoe and macOS 27, Apple Silicon**<br>[DEKUPAJ-mac-arm64.dmg](https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg) | 16 GB memory minimum, 32 GB comfortable. Separation runs on the Apple GPU |
 
 1. **Download the installer.** It is about 140 MB and carries the app, not the models.
-2. **Let it set itself up.** On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 8 GB of models, with 24 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press *try again*: set-up carries on from where it stopped.
-3. **Drop a file on it.** Any film, mix or song. On an RTX 5090 a 75 second film clip takes about a minute and a five minute song about four. On an M3 Max with 36 GB, version 3.3 took about 12 minutes for a seven minute song; 3.5 has not been timed on a Mac yet.
+2. **Let it set itself up.** On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 8 GB of models, with 24 GB free while it works and about 15 GB in use afterwards. Our set-ups took between 25 minutes and an hour and a half, depending mostly on the connection. If a download stops, press *try again*: set-up carries on from where it stopped.
+3. **Drop a file on it.** Any film, mix or song. On an RTX 5090 a 75-second film clip takes one to two minutes and a five-minute song about three. On an M3 Max with 36 GB, version 3.3 took about 12 minutes for a seven-minute song; 3.5 has not been timed on a Mac yet.
 
 > [!NOTE]
 > The installers are not code-signed or notarised.
@@ -150,6 +161,23 @@ Everything runs on your machine. There is no account and nothing you open is upl
 > **macOS:** the first time, open the app and close the warning, then go to *System Settings, Privacy & Security* and press *Open Anyway* under Security. If macOS says the app is damaged, run `xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app`.
 
 Set-up downloads each model from its publisher at a fixed version and checks every file against a checksum, so what you install is what was tested. The list, with every licence, is in [MODELS.md](MODELS.md).
+
+<br>
+
+## Your files and privacy
+
+- There is no account and no telemetry, and nothing you open is uploaded.
+- The network is used during set-up, to download Python, the libraries and the models from their publishers. After set-up the engine works offline.
+- Everything DEKUPAJ keeps lives in the data folder you choose during set-up: the models, and one folder per project with a copy of the file you dropped in and its rows.
+- The engine listens only on your own computer (`127.0.0.1`) and answers only the DEKUPAJ window and local tools.
+
+<br>
+
+## Updating and uninstalling
+
+- **Update:** install the new version over the old one. Set-up runs again, downloads only what is new, removes models the new version no longer uses and keeps your projects. Projects from earlier versions open as they were.
+- **Uninstall on Windows:** *Settings, Apps*, then uninstall DEKUPAJ. **On macOS:** move DEKUPAJ from *Applications* to the Bin.
+- Uninstalling leaves the data folder in place so your projects survive. Delete that folder to remove the models and projects as well.
 
 <br>
 
@@ -169,6 +197,22 @@ The numbers are the ones engraved on the modules in the app.
 **Every row** has mute, solo, level, pan and bleed, a channel strip (EQ, gate, compressor, de-esser, limiter), search by word or by sound, and Shift-drag to move a sound from one row to another, with ten steps of undo.
 
 **Export** gives you stems as timecoded Broadcast WAV, M&E and dialogue, group stems, clips, AAF, FCP XML and OTIO timelines, 5.1 and 7.1, subtitles and LRC lyrics, MIDI, sample pads and cue sheets, at EBU R128, ATSC or streaming loudness.
+
+<br>
+
+## How it works
+
+DEKUPAJ first listens to the file and decides whether it is a film or a song, then runs a chain of open models, each doing one job. Every model, its source and its licence is listed in [MODELS.md](MODELS.md).
+
+| Step | Film | Song |
+|---|---|---|
+| First split | Bandit v2 separates music, dialogue and effects | A BS-RoFormer model lifts the vocals off the instrumental |
+| Instruments | Gaborformer splits the music into drums, bass, guitars, piano and the rest | Gaborformer splits the instrumental the same way; DrumSep splits the kit |
+| Voices | Speaker detection finds who speaks when; TIGER pulls overlapping voices apart; de-reverb and noise removal take the room and the noise off | A karaoke model separates lead and backing vocals; de-reverb puts the lead's reverb on its own row |
+| Words | Whisper writes each line; a second model times every word | Whisper writes the lyrics; every word is timed |
+| Naming and the map | AST, CED and CLAP vote on a name for each sound from the UCS list | Tempo, key, chords, bars and sections are measured from the separated stems; torchcrepe follows the sung pitch |
+
+Whatever a model leaves over goes to the OTHER row, so the rows always add back up to the original.
 
 <br>
 
@@ -194,6 +238,27 @@ Public test sets. Where another method ran on the same clips with the same metri
 All numbers are from one RTX 5090 machine. The scripts for the song, lyrics, isolate, section and pitch rows are in
 `engine/bench/`. The drums, bass, guitar and piano model was trained with MUSDB18-HQ with its test songs held out, so of
 the two song rows the test row is the fairer one.
+
+<br>
+
+## Known limitations
+
+- **Separation is never perfect.** Some sound bleeds between rows, most where two instruments share a register; a
+  synthesised bass, for example, can land partly in OTHER. The bleed control and Shift-drag help you move it.
+- **Strings, horns, synths and organ** are not yet split into rows of their own. They stay together in OTHER.
+- **Lyrics and dialogue lines** come from speech recognition and contain mistakes. Word timing is most accurate in English.
+- **Sound names** come from a fixed list and are right about seven times in ten on a public test set; uncertain ones
+  are marked.
+- **A GPU makes the difference.** On Windows without an NVIDIA card, and on any processor, one song can take hours.
+- **The installers are not code-signed or notarised**, so Windows and macOS ask you to confirm the first launch.
+
+<br>
+
+## Getting help
+
+[Open an issue](https://github.com/AlterLab-IEU/AlterLab_Dekupaj/issues) and include the DEKUPAJ version, your
+operating system, your GPU, and the files `setup.log` and `server.log` from the `logs` folder inside your DEKUPAJ data
+folder. Please do not attach audio or video you are not allowed to share.
 
 <br>
 

@@ -1,15 +1,18 @@
 # Models DEKUPAJ downloads, and their licences
 
-The standard installers do not ship model weights. On first run DEKUPAJ downloads each one from its publisher (Hugging
-Face, Zenodo, GitHub), into your own data folder. The full macOS installer (see README) carries the same files, unchanged,
-taken from an install made that way. Every model is fetched at a fixed version: a Hugging Face repository at one commit,
-any other file at one size and SHA-256 (`engine/tools/pins.py`), and a file that does not match is refused. Downloads
-resume if setup is interrupted. Each model keeps its own licence. **Use DEKUPAJ for non-commercial work only**: some
-models below are non-commercial or share-alike. Since 3.4 every model states a licence; the four separation models of
-3.3 that stated none (Revive v3e, BS-RoFormer SW, MVSep mega 53 stems, becruily's karaoke model) are no longer
-downloaded, and set-up removes them from an updated install. In 3.5 Gaborformer replaces 3.4's Mini-BS-RoFormer V2.5
-for drums, bass and the rest, and brings back the guitar and piano rows; set-up removes V2.5 from an updated install.
-Licences are as each publisher states them on the page the file comes from, checked on 2026-12-10.
+DEKUPAJ is built on open models made by other people. This page lists every one, what it does in DEKUPAJ, where it comes
+from and its licence.
+
+**How they are installed.** The standard installers contain no model weights. On first run, set-up downloads each model
+from its publisher (Hugging Face, Zenodo or GitHub) into the data folder you choose. Every download is pinned: a Hugging
+Face repository at one commit, any other file at one size and SHA-256 (`engine/tools/pins.py`), and a file that does not
+match is refused. Interrupted downloads resume. The full macOS installer (see the README) carries the same files,
+unchanged.
+
+**Licences.** Each model keeps its own licence, as its publisher states it on the page the file comes from (checked on
+2026-12-10). Some are non-commercial or share-alike, so **use DEKUPAJ for non-commercial work only**, and credit the
+models you rely on when you publish results. When an update stops using a model, set-up removes it from your data
+folder; the release notes list each change.
 
 | Model | Used for | Source | Licence |
 |---|---|---|---|
@@ -38,6 +41,6 @@ Licences are as each publisher states them on the page the file comes from, chec
 | Basic Pitch (Spotify) | MIDI | pypi basic-pitch | Apache-2.0 |
 
 Also used: the Demucs library (MIT), which runs DrumSep; Signalsmith Stretch (MIT) for practice speed and key; the UCS v8.2.1 sound category list (free to use);
-static ffmpeg builds (GPL) fetched by `static-ffmpeg`; `uv` (MIT / Apache-2.0) to install Python; and on macOS 15+
+static ffmpeg builds (GPL) fetched by `static-ffmpeg`; `uv` (MIT / Apache-2.0) to install Python; and on macOS,
 Apple's MLX (MIT), which runs the BS-RoFormer checkpoints above with their own weights (no extra download of models).
 The standard installers carry none of these weights: set-up downloads the GPL-3.0 ones from anvuew's own pages.
