@@ -21,6 +21,8 @@ DEKUPAJ 3.5.0 - guitars and keys come apart again, and the drums and bass are cl
 - **On a Mac** the new model runs on PyTorch: on the Apple GPU from macOS 15, on the processor on macOS 13 and 14, where
   it will be slow. The macOS build runs it once on every release; we have not yet run 3.5 on a Mac ourselves, and the
   Mac timings on the website are from 3.3.
+- **Lyrics** no longer carry lines like "Thank you." or "Bye." that the speech model invents over a held note or a
+  guitar solo. A line with more in it ("I want to thank you...") is kept.
 - **Updating** fetches Gaborformer and removes V2.5. Projects made with 3.3 and 3.4 open as they were.
 
 In 3.4.0, every model it downloads states its licence. Four of the separation models in 3.3 stated none, and 3.4

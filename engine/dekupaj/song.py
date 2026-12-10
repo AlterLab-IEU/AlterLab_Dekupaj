@@ -59,6 +59,19 @@ _IO = ThreadPoolExecutor(max_workers=6, thread_name_prefix="song-io")
 
 
 STUTTER = re.compile(r"(\w)\1{4,}")
+# Text Whisper writes where nobody sings: credits of subtitle sites anywhere in a line, and stock sign-offs when they are
+# the whole line. Seen on a held note's tail: "Thank you. Bye." A line that only says "thank you" is dropped; a line
+# with more in it ("I want to thank you") is kept.
+JUNK = re.compile(r"subscribe|thanks? (you )?for watching|ghiền mì gõ|kênh|字幕|amara\.org|ご視聴|請不吝|點贊", re.I)
+STOCK = {"thank you", "thank you bye", "thank you very much", "thank you so much", "thanks", "bye", "bye bye", "you",
+         "thank you for listening", "thanks for listening"}
+
+
+def hallucinated(text: str) -> bool:
+    """True for a lyric line that is Whisper's filler, not singing."""
+    if JUNK.search(text):
+        return True
+    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split()) in STOCK
 
 
 def collapse_stutter(lines, words):
@@ -231,8 +244,7 @@ def run_song(pdir: Path, mix: np.ndarray, settings: dict, log, stage) -> dict:
             free_models()
             d = retry_oom(dialogue.analyse, lead, log=log, language=settings.get("language"), threshold=0.99)
             lines, words = d["lines"], d["words"]
-            junk = re.compile(r"subscribe|thanks? (you )?for watching|ghiền mì gõ|kênh|字幕|amara\.org|ご視聴|請不吝|點贊", re.I)
-            bad = [l for l in lines if junk.search(l["text"])]
+            bad = [l for l in lines if hallucinated(l["text"])]
             if bad:
                 spans = [(l["t0"], l["t1"]) for l in bad]
                 lines = [l for l in lines if l not in bad]
