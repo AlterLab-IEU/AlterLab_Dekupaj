@@ -20,7 +20,8 @@ TP = ROOT / "third_party"
 
 WHERE = [M / "bandit" / "checkpoint-multi.ckpt", M / "diar" / "nemo_en_titanet_large.onnx", M / "diar" / "seg.tar.bz2"]  # tools/pins.py FILES, in order
 REPOS = {"bandit-v2": ("kwatcharasupat/bandit-v2", "d5563d9031e95fdaa3e5a73d5020b9a0df61adb6"),
-         "TIGER": ("JusperLee/TIGER", "9f18d4a10a7137e1ce8052cfb62215179f1287b6")}
+         "TIGER": ("JusperLee/TIGER", "9f18d4a10a7137e1ce8052cfb62215179f1287b6"),
+         "gaborformer": ("sevagh/gaborformer", "5720e352b9cf74ac780249a76df346d2803dc7ee")}  # code MIT; the families model
 ROFORMERS = ["roformer-model-bs-roformer-vocals-ft1-by-anvuew", "roformer-model-bs-roformer-karaoke-by-anvuew",
              "roformer-model-bs-roformer-dereverb-by-anvuew-sdr-22-5050"]
 # What set-up up to 3.3.5 fetched for the vocals, the families, the 53 instruments and lead / backing. Their publishers
@@ -30,7 +31,7 @@ OLD_ROFORMERS = ["roformer-model-bs-roformer-vocals-revive-v3e-by-unwa", "roform
 
 
 from tools.dl import say  # noqa: E402  one print lock for every thread
-from tools.pins import AUDIOSEP, AUDIOSEP_SKIP, BIN_ONLY, CED_LABELS, DEEPFILTER, DEEPFILTER_BUILDS, DRUMSEP, FILES, HF, ROBERTA, point_main_at, weights  # noqa: E402  a commit or a checksum for every download
+from tools.pins import AUDIOSEP, AUDIOSEP_SKIP, BIN_ONLY, CED_LABELS, DEEPFILTER, DEEPFILTER_BUILDS, DRUMSEP, FILES, GABORFORMER, HF, OLD_HF, ROBERTA, point_main_at, weights  # noqa: E402  a commit or a checksum for every download
 
 
 def size(p: Path) -> str:
@@ -105,6 +106,15 @@ def roformer(slug):
     say("ok ", slug, size(M / "roformer" / slug))
 
 
+def lane_families():
+    """Gaborformer 6-stem: drums, bass, guitar, piano, other (weights for non-commercial use; tools/pins.py)."""
+    from tools.dl import fetch as dl
+    url, nbytes, sha = GABORFORMER
+    where = M / "gaborformer" / url.rsplit("/", 1)[1]
+    dl(url, where, sha256=sha, size=nbytes, label="gaborformer-6s")
+    say("ok  models/gaborformer", size(M / "gaborformer"))
+
+
 def lane_audiosep():
     from huggingface_hub import hf_hub_download, snapshot_download
     # Fetched file by file: snapshot_download cannot get the weights of a renamed repository.
@@ -127,8 +137,8 @@ def lane_audiosep():
 
 def tidy():
     """Files an older set-up fetched that the engine never reads: the .bin beside a model.safetensors, RoBERTa's weights,
-    CLAP's training checkpoint, the four separation models 3.4 replaced. Removing them gives an updated install the disk
-    use of a new one."""
+    CLAP's training checkpoint, the four separation models 3.4 replaced, the families model 3.5 replaced. Removing them
+    gives an updated install the disk use of a new one."""
     from huggingface_hub import constants
 
     from tools.tidy import drop, drop_dirs
@@ -141,11 +151,12 @@ def tidy():
         freed += clap.stat().st_size
         clap.unlink()
     freed += drop_dirs(M / "roformer", OLD_ROFORMERS)
+    freed += drop_dirs(cache, ["models--" + rid.replace("/", "--") for rid in OLD_HF])  # 3.4's families model
     if freed:
         say("ok  removed", f"{freed / 2 ** 20:,.0f} MB of files the engine never reads")
 
 
-LANES = {"files": lane_files, "huggingface": lane_hf, "audiosep": lane_audiosep,
+LANES = {"files": lane_files, "huggingface": lane_hf, "audiosep": lane_audiosep, "families": lane_families,
          **{s.replace("roformer-model-bs-roformer-", ""): (lambda s=s: roformer(s)) for s in ROFORMERS}}
 
 

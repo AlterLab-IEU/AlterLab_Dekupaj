@@ -16,7 +16,7 @@ SHA = re.compile(r"[0-9a-f]{40}")
 
 def test_every_repository_is_at_a_full_commit():
     commits = list(pins.HF.values()) + [pins.ROBERTA[1], pins.DRUMSEP[1], pins.AUDIOSEP[1], pins.CED_LABELS[1]]
-    assert len(pins.HF) == 10 and all(SHA.fullmatch(c) for c in commits)
+    assert len(pins.HF) == 9 and all(SHA.fullmatch(c) for c in commits)  # 3.5: V2.5 left, Gaborformer is a plain file
 
 
 def test_set_up_passes_a_commit_to_every_hub_download():
@@ -49,7 +49,7 @@ def test_set_up_checks_every_plain_file_it_downloads():
     src = (ENGINE / "tools" / "fetch_models.py").read_text("utf-8")
     tree = ast.parse(src)
     calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "dl"]
-    assert len(calls) == 2  # the pinned files and the Roformer checkpoints
+    assert len(calls) == 3  # the pinned files, the Roformer checkpoints and Gaborformer
     assert all({"sha256", "size"} <= {k.arg for k in c.keywords} for c in calls), "a download without sha256= is taken on trust"
     where = next(n.value for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == "WHERE")
     assert len(where.elts) == len(pins.FILES)  # one place on disk per pinned file, in the same order
@@ -116,8 +116,8 @@ def _list(src: str, name: str) -> list[str]:
 
 def test_set_up_fetches_no_separation_model_without_a_stated_licence():
     """3.4: Revive v3e, BS-RoFormer SW, MVSep mega 53 and becruily's karaoke model state no licence. Set-up no longer
-    fetches them and tidy() removes them from an updated install; their replacements are anvuew's GPL-3.0 models and
-    HiDolen's Mini-BS-RoFormer V2.5 (CC BY-NC 4.0)."""
+    fetches them and tidy() removes them from an updated install; their replacements are anvuew's GPL-3.0 models and,
+    since 3.5, Gaborformer 6-stem (weights for non-commercial use), which replaced 3.4's Mini-BS-RoFormer V2.5."""
     src = (ENGINE / "tools" / "fetch_models.py").read_text("utf-8")
     now, old = _list(src, "ROFORMERS"), _list(src, "OLD_ROFORMERS")
     assert now == ["roformer-model-bs-roformer-vocals-ft1-by-anvuew", "roformer-model-bs-roformer-karaoke-by-anvuew",
@@ -126,14 +126,30 @@ def test_set_up_fetches_no_separation_model_without_a_stated_licence():
     assert "drop_dirs(M / \"roformer\", OLD_ROFORMERS)" in src
     for slug in old:  # nothing outside the clean-up list names them
         assert src.count(slug) == 1
-    assert pins.HF["HiDolen/Mini-BS-RoFormer-V2.5-46.2M"] == "7c9eaec2623374cdaacc199304fb56cbae3a42d5"
+    assert "HiDolen/Mini-BS-RoFormer-V2.5-46.2M" not in pins.HF and pins.OLD_HF == ["HiDolen/Mini-BS-RoFormer-V2.5-46.2M"]
+    assert "for rid in OLD_HF" in src
     eng = (ENGINE / "dekupaj" / "engines.py").read_text("utf-8")
     assert 'VOCALS = "roformer-model-bs-roformer-vocals-ft1-by-anvuew"' in eng
     assert 'KARAOKE = "roformer-model-bs-roformer-karaoke-by-anvuew"' in eng
-    assert 'FAMILIES = "HiDolen/Mini-BS-RoFormer-V2.5-46.2M"' in eng
+    assert 'FAMILIES = "gaborformer-6s"' in eng
+    assert 'FAMILY_STEMS = ("vocals", "drums", "bass", "guitar", "piano", "other")' in eng
     code = "\n".join(f.read_text("utf-8") for f in (ENGINE / "dekupaj").glob("*.py"))
     for name in ("revive", "jarredou", "mega-53", "becruily", "htdemucs"):
         assert name not in code, name
+
+
+def test_gaborformer_is_pinned_code_and_one_checked_file():
+    """3.5's families model: its code from GitHub at one commit, its weights one file at the commit its own package pins
+    for v1.1.0, with that package's size and SHA-256; the engine reads exactly that file name."""
+    src = (ENGINE / "tools" / "fetch_models.py").read_text("utf-8")
+    assert '"gaborformer": ("sevagh/gaborformer", "5720e352b9cf74ac780249a76df346d2803dc7ee")' in src
+    url, nbytes, sha = pins.GABORFORMER
+    assert url == ("https://huggingface.co/sevagh/gaborformer/resolve/615b26c7c63d60cc6fb3c1b5341d1a2665b1ba38/"
+                   "gaborformer-6s-fp16.safetensors")
+    assert nbytes == 695865040 and sha == "da03aaf3f9b96aa3638edc80efc6a5ab6835ef73404e34e153cfac99f9c99715"
+    eng = (ENGINE / "dekupaj" / "engines.py").read_text("utf-8")
+    assert 'FAMILIES_FILE = MODELS / "gaborformer" / "gaborformer-6s-fp16.safetensors"' in eng
+    assert '"families": lane_families' in src
 
 
 def test_the_anvuew_checkpoints_come_from_a_fixed_commit():

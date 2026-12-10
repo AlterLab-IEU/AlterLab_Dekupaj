@@ -10,7 +10,7 @@ const BIN_SRC = app.isPackaged ? path.join(RES, "bin") : path.join(__dirname, ".
 // full installer only: everything setup would download (see setup-core.js readPack)
 const PACK = app.isPackaged ? path.join(RES, "offline") : path.join(__dirname, "..", "resources", "offline");
 const CFG = path.join(app.getPath("userData"), "config.json");
-const NEED_GB = 24;  // 3.4.0 on Windows: about 15 GB installed, about 21.5 GB at the peak (uv's cache before it is cleaned)
+const NEED_GB = 24;  // 3.4.0 on Windows: about 15 GB installed, about 21.5 GB at the peak (uv's cache before it is cleaned); 3.5.0 adds 0.6 GB
 
 let win = null;
 let engine = null;
@@ -74,7 +74,7 @@ function createWindow() {
 // Space for setup. From the full installer the files are cloned out of the app, which costs no space when the data
 // folder is on the app's volume; then only the Python environments (~3 GB) and room to work are needed.
 function needGB(dir) {
-  if (!engine.pack) return { need: NEED_GB, min: 22 };
+  if (!engine.pack) return { need: NEED_GB, min: 23 };
   let same = false;
   try { fs.mkdirSync(dir, { recursive: true }); same = fs.statSync(dir).dev === fs.statSync(RES).dev; } catch { /* unknown: assume copies */ }
   return same ? { need: 8, min: 6 } : { need: 24, min: 20 };

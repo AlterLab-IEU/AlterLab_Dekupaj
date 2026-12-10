@@ -18,7 +18,7 @@
 
 <h3>Take a film or a song apart</h3>
 
-<p><em>DEKUPAJ un-mixes finished sound on your own computer. A film becomes music, dialogue and effects,<br>with every speaker and every line. A song becomes vocals, drums, bass and the rest.<br>Then you play the parts like a mixing desk.</em></p>
+<p><em>DEKUPAJ un-mixes finished sound on your own computer. A film becomes music, dialogue and effects,<br>with every speaker and every line. A song becomes vocals, drums, bass, guitars, keys and the rest.<br>Then you play the parts like a mixing desk.</em></p>
 
 <p>
 <a href="#download-and-install"><b>Download »</b></a> ·
@@ -64,7 +64,7 @@ Music, dialogue and effects, then every speaker, every line and every named soun
 <td align="center" valign="top" width="25%">
 <img src=".github/readme/tab-song.svg" width="170" alt="Song">
 <br><br>
-Vocals, drums, bass and the rest, with the lyrics, chords and sections.
+Vocals, drums, bass, guitars, keys and the rest, with the lyrics, chords and sections.
 </td>
 <td align="center" valign="top" width="25%">
 <img src=".github/readme/tab-bench.svg" width="170" alt="Bench">
@@ -109,7 +109,7 @@ DEKUPAJ (デクパージュ, from *découpage*: cutting a film into its shots) t
 
 | Group | What you get |
 |---|---|
-| Music | Drums, bass and the rest of the score on rows of their own, the singing apart, and every cue listed with its times |
+| Music | Drums, bass, guitars, piano and the rest of the score on rows of their own, the singing apart, and every cue listed with its times |
 | Dialogue | Every speaker separated, every line written out and timed, two voices talking at once pulled apart, room reverb and background noise on rows of their own |
 | Effects | Each sound found and named from the UCS list: car pass, door, footsteps |
 
@@ -120,7 +120,9 @@ DEKUPAJ (デクパージュ, from *découpage*: cutting a film into its shots) t
 | Vocals | Lead, backing and the lead's reverb, with the lyrics timed word by word |
 | Drums | Kick, snare, toms and cymbals |
 | Bass | On its own row |
-| Other | Everything else in the arrangement on one row, named by what it sounds like |
+| Guitars | On their own row, when a guitar plays |
+| Keys | The piano on its own row, when one plays |
+| Other | Everything else in the arrangement on one row (synths, strings, horns), named by what it sounds like |
 | The map | Tempo, key, chords, bars, sections and the sung pitch |
 
 Everything runs on your machine. There is no account and nothing you open is uploaded. With every row at its original level, the rows add up to the file you dropped in.
@@ -140,7 +142,7 @@ Everything runs on your machine. There is no account and nothing you open is upl
 
 1. **Download the installer.** It is about 140 MB and carries the app, not the models.
 2. **Let it set itself up.** On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 8 GB of models, with 24 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press *try again*: set-up carries on from where it stopped.
-3. **Drop a file on it.** Any film, mix or song. On an RTX 5090 a 75 second film clip takes about a minute and a five minute song about four. On an M3 Max with 36 GB a seven minute song takes about 12 minutes, a quick split about 7.
+3. **Drop a file on it.** Any film, mix or song. On an RTX 5090 a 75 second film clip takes about a minute and a five minute song about four. On an M3 Max with 36 GB, version 3.3 took about 12 minutes for a seven minute song; 3.5 has not been timed on a Mac yet.
 
 > [!NOTE]
 > The installers are not code-signed or notarised.
@@ -178,7 +180,8 @@ Public test sets. Where another method ran on the same clips with the same metri
 |---|---|---|
 | Film into music, dialogue and effects. DnR v3, 22 tracks, SI-SDR | **11.46 dB** | |
 | Dialogue only, the same 22 tracks, SI-SDR | **15.00 dB** | |
-| Song stems. MUSDB18 validation, 14 songs, SDR over vocals, drums, bass, other | **12.26 dB** | htdemucs_ft 9.29 dB |
+| Song stems. MUSDB18 validation, 14 songs, SDR over vocals, drums, bass, other | **12.80 dB** | htdemucs_ft 9.29 dB |
+| Song stems. MUSDB18 test, first 12 songs, the same metric | **10.74 dB** | htdemucs_ft 7.86 dB |
 | Who speaks when. VoxConverse, 12 files, DER ↓ | **4.9 %** | speaker count exact on 8 of 12 |
 | Effects named right. ESC-50, 200 clips | **69 %** | |
 | Lyrics. JamendoLyrics, 10 songs, WER ↓ | **0.19** | Whisper on the mix 0.74 |
@@ -189,7 +192,8 @@ Public test sets. Where another method ran on the same clips with the same metri
 | All rows at unity against the original, null test ↓ | **−144 dB** | |
 
 All numbers are from one RTX 5090 machine. The scripts for the song, lyrics, isolate, section and pitch rows are in
-`engine/bench/`. The song row uses MUSDB18's validation songs: the drums, bass and other model was trained on its test songs.
+`engine/bench/`. The drums, bass, guitar and piano model was trained with MUSDB18-HQ with its test songs held out, so of
+the two song rows the test row is the fairer one.
 
 <br>
 

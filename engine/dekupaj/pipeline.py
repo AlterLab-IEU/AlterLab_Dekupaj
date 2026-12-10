@@ -1,7 +1,7 @@
 """DEKUPAJ pipeline: one file in, a bench out.
 
 decode -> music / dialogue / effects (Bandit v2, TTA) -> leaked voices back to dialogue, singing kept apart
--> drums, bass, other (Mini-BS-RoFormer V2.5) -> effects found and named on UCS (three voters) -> vocal sounds back to the actor
+-> drums, bass, guitars, piano, other (Gaborformer 6-stem) -> effects found and named on UCS (three voters) -> vocal sounds back to the actor
 -> speakers (diarization) + timed words -> crosstalk split (TIGER) -> music cues -> rows on disk + project.json
 """
 from __future__ import annotations
@@ -195,7 +195,7 @@ def run(pdir: Path, library, settings: dict | None = None) -> dict:
                 log(f"{len(talk)} spoken passages moved to dialogue, {len(regs) - len(talk)} sung passages kept apart")
 
         # ---- instruments
-        stage("Drums, bass and other in the music", 0.28)
+        stage("Drums, bass, guitars and keys in the music", 0.28)
         rows: list[dict] = []
         audio_of: dict[str, np.ndarray] = {}
 
@@ -294,15 +294,13 @@ def run(pdir: Path, library, settings: dict | None = None) -> dict:
         # ---- instrument rows (split earlier; kept for here so the rows read in order)
         stage("Building instrument rows", 0.82)
         if fams is not None:
-            # the model's own drums and bass; everything else in the music bed (what it hears as voice included: in a
-            # film that may be speech) and what it leaves over is OTHER, so the music rows add back to the music
-            other = music_inst - fams["drums"] - fams["bass"]
-            cut = {k: fams[k] for k in ("drums", "bass") if rms_db(fams[k]) > -60}
-            for k in ("drums", "bass"):
-                if k not in cut:
-                    other = other + fams[k]
+            # the model's own drums, bass, guitars and piano; everything else in the music bed (what it hears as voice
+            # included: in a film that may be speech) and what it leaves over is OTHER, so the music rows add back to the music
+            cut = {k: fams[k] for k in ("drums", "bass", "guitar", "piano") if k in fams and rms_db(fams[k]) > -60}
+            other = music_inst - sum(cut.values(), np.zeros_like(music_inst))
+            label = {"guitar": "GUITARS"}
             for k, v in sorted(cut.items(), key=lambda kv: -rms_db(kv[1])):
-                add_row("music", f"m_{re.sub('[^a-z0-9]+', '_', k.lower())}", nice(k), v, kind="instrument", stem=k)
+                add_row("music", f"m_{re.sub('[^a-z0-9]+', '_', k.lower())}", label.get(k, nice(k)), v, kind="instrument", stem=k)
             if rms_db(other) > -60:
                 add_row("music", "m_other", f"OTHER · SOUNDS LIKE {describe_music(other)}", other, kind="other")
         if rms_db(singing) > -55:

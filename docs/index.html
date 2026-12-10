@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DEKUPAJ: take a film or a song apart</title>
-<meta name="description" content="DEKUPAJ un-mixes films and songs on your own computer. A film becomes music, dialogue and effects, with every speaker and line. A song becomes vocals, drums, bass and the rest, with lyrics, chords and sections. Free for non-commercial use. Windows and macOS.">
+<meta name="description" content="DEKUPAJ un-mixes films and songs on your own computer. A film becomes music, dialogue and effects, with every speaker and line. A song becomes vocals, drums, bass, guitars, keys and the rest, with lyrics, chords and sections. Free for non-commercial use. Windows and macOS.">
 <meta property="og:title" content="DEKUPAJ: take a film or a song apart">
 <meta property="og:description" content="Un-mix films and songs on your own computer. Free for non-commercial use. Windows and macOS. By AlterLab, Izmir University of Economics.">
 <meta property="og:image" content="https://alterlab-ieu.github.io/AlterLab_Dekupaj/shots/og.png">
@@ -34,7 +34,7 @@
   <section class="hero">
     <div class="lede">
       <h1>Take a film or a song apart.</h1>
-      <p class="sub">DEKUPAJ <span lang="ja">デクパージュ</span> un-mixes finished sound on your own computer. A film becomes music, dialogue and effects, with every speaker and every line. A song becomes vocals, drums, bass and the rest. Then you play the parts like a mixing desk.</p>
+      <p class="sub">DEKUPAJ <span lang="ja">デクパージュ</span> un-mixes finished sound on your own computer. A film becomes music, dialogue and effects, with every speaker and every line. A song becomes vocals, drums, bass, guitars, keys and the rest. Then you play the parts like a mixing desk.</p>
     </div>
 
     <div class="plate demo" id="demo" aria-label="A 12 second demo of a split you can play">
@@ -67,7 +67,7 @@
       </div>
       <div class="lcd rel">
         <div class="lcd-tag">release</div>
-        <div class="seg" id="relVer">3.4.0</div>
+        <div class="seg" id="relVer">3.5.0</div>
         <div class="lcd-foot" id="relFoot">AlterLab-IEU/AlterLab_Dekupaj</div>
       </div>
     </div>
@@ -79,7 +79,7 @@
       <article class="tree">
         <h3><span class="tab" style="--c:var(--music)">film <span lang="ja">フィルム</span></span></h3>
         <ul>
-          <li style="--c:var(--music)"><b>music</b><span>Drums, bass and the rest of the score on rows of their own, the singing apart, and every cue listed with its times.</span></li>
+          <li style="--c:var(--music)"><b>music</b><span>Drums, bass, guitars, piano and the rest of the score on rows of their own, the singing apart, and every cue listed with its times.</span></li>
           <li style="--c:var(--dialogue)"><b>dialogue</b><span>Every speaker separated and every line written out and timed. Two voices talking at once are pulled apart. Room reverb and background noise get rows of their own.</span></li>
           <li style="--c:var(--effects)"><b>effects</b><span>Each sound found and named from the UCS list: car pass, door, footsteps.</span></li>
         </ul>
@@ -90,7 +90,9 @@
           <li style="--c:var(--dialogue)"><b>vocals</b><span>Lead, backing and the lead's reverb. The lyrics are written out and timed word by word.</span></li>
           <li style="--c:var(--effects)"><b>drums</b><span>Kick, snare, toms and cymbals.</span></li>
           <li style="--c:var(--bass)"><b>bass</b><span>On its own row.</span></li>
-          <li style="--c:var(--music)"><b>other</b><span>Everything else in the arrangement, named by what it sounds like.</span></li>
+          <li style="--c:var(--amber)"><b>guitars</b><span>On their own row, when a guitar plays.</span></li>
+          <li style="--c:var(--music)"><b>keys</b><span>The piano on its own row, when one plays.</span></li>
+          <li style="--c:var(--ink-3)"><b>other</b><span>Everything else in the arrangement (synths, strings, horns), named by what it sounds like.</span></li>
           <li style="--c:#B8B8B0"><b>the map</b><span>Tempo, key, chords, bars, sections and the sung pitch.</span></li>
         </ul>
       </article>
@@ -124,14 +126,15 @@
 
   <section id="measured">
     <h2>Measured <span lang="ja">測定</span></h2>
-    <p class="intro">Public test sets. Where another method ran on the same clips with the same metric, it is listed. Higher is better unless marked ↓. One RTX 5090 machine. The scripts for the song, lyrics, isolate, section and pitch rows are in <code>engine/bench</code>. The song row uses MUSDB18's validation songs: the drums, bass and other model was trained on its test songs.</p>
+    <p class="intro">Public test sets. Where another method ran on the same clips with the same metric, it is listed. Higher is better unless marked ↓. One RTX 5090 machine. The scripts for the song, lyrics, isolate, section and pitch rows are in <code>engine/bench</code>. The drums, bass, guitar and piano model was trained with MUSDB18-HQ with its test songs held out, so of the two song rows the test row is the fairer one.</p>
     <div class="tablewrap">
     <table role="table">
       <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">test</th><th scope="col" role="columnheader">dekupaj</th><th scope="col" role="columnheader">reference</th></tr></thead>
       <tbody role="rowgroup">
         <tr role="row"><td role="cell">Film into music, dialogue and effects. DnR v3, 22 tracks, SI-SDR</td><td role="cell">11.46 dB</td><td role="cell"></td></tr>
         <tr role="row"><td role="cell">Dialogue only, the same 22 tracks, SI-SDR</td><td role="cell">15.00 dB</td><td role="cell"></td></tr>
-        <tr role="row"><td role="cell">Song stems. MUSDB18 validation, 14 songs, SDR over vocals, drums, bass, other</td><td role="cell">12.26 dB</td><td role="cell">htdemucs_ft 9.29 dB</td></tr>
+        <tr role="row"><td role="cell">Song stems. MUSDB18 validation, 14 songs, SDR over vocals, drums, bass, other</td><td role="cell">12.80 dB</td><td role="cell">htdemucs_ft 9.29 dB</td></tr>
+        <tr role="row"><td role="cell">Song stems. MUSDB18 test, first 12 songs, the same metric</td><td role="cell">10.74 dB</td><td role="cell">htdemucs_ft 7.86 dB</td></tr>
         <tr role="row"><td role="cell">Who speaks when. VoxConverse, 12 files, DER ↓</td><td role="cell">4.9 %</td><td role="cell">speaker count exact on 8 of 12</td></tr>
         <tr role="row"><td role="cell">Effects named right. ESC-50, 200 clips</td><td role="cell">69 %</td><td role="cell"></td></tr>
         <tr role="row"><td role="cell">Lyrics. JamendoLyrics, 10 songs, WER ↓</td><td role="cell">0.19</td><td role="cell">Whisper on the mix 0.74</td></tr>
@@ -165,7 +168,7 @@
         <div class="engrave">macOS 13 and later</div>
         <ul>
           <li>Apple Silicon, 16 GB memory minimum, 32 GB comfortable, 24 GB free disk during setup.</li>
-          <li>Separation runs on the Apple GPU from macOS 15, through MLX. On macOS 13 and 14 it runs on the processor, slower. On an M3 Max with 36 GB a seven minute song takes about 12 minutes, a quick split about 7.</li>
+          <li>Separation runs on the Apple GPU from macOS 15, through MLX. On macOS 13 and 14 it runs on the processor, slower. On an M3 Max with 36 GB, version 3.3 took about 12 minutes for a seven minute song; 3.5 has not been timed on a Mac yet.</li>
           <li>The app is not notarised. The first time, right-click it and choose <em>Open</em> (macOS 15: <em>System Settings, Privacy &amp; Security, Open Anyway</em>). If macOS says it is damaged, run <code>xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app</code></li>
         </ul>
       </div>

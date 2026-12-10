@@ -17,8 +17,9 @@ HF = {
     "JusperLee/DBS-TIGER-DnR": "22da7d4cd3ea63f9365181008bff1c0d2ab6fb2b",
     "audeering/wav2vec2-large-robust-24-ft-age-gender": "bad2737f529168bc3d3fcd97edfaba9583c7d36d",
     "facebook/wav2vec2-base-960h": "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
-    "HiDolen/Mini-BS-RoFormer-V2.5-46.2M": "7c9eaec2623374cdaacc199304fb56cbae3a42d5",  # drums, bass, other; runs the code in the repository
 }
+# Up to 3.4 the families model; 3.5 uses Gaborformer (below). tidy() removes it from an updated install.
+OLD_HF = ["HiDolen/Mini-BS-RoFormer-V2.5-46.2M"]
 # Weights in one format only. transformers reads model.safetensors when a repository has it, so the pytorch_model.bin
 # beside it was downloaded for nothing (1.9 GB: AST, wav2vec2, the age/gender model). At these commits two repositories
 # have no safetensors file; they keep their .bin.
@@ -37,6 +38,11 @@ ROBERTA = ("roberta-base", "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
 # repository while the model loads. One 15 KB file; the weights beside it are not used and not fetched.
 CED_LABELS = ("topel/ConvNeXt-Tiny-AT", "e3eaf4c49769f034942da9062d0fee436657560b", "class_labels_indices.csv")
 DRUMSEP = ("Eddycrack864/Drumsep", "62c4a14a277a0342fa651dff8ce9f00216d6be35", "modelo_final.th")
+# Gaborformer 6-stem (Sevag Hanssian): drums, bass, guitar, piano, other. Its weights are released for non-commercial
+# use (weights/LICENSE in github.com/sevagh/gaborformer). One file, at the commit its own package pins for v1.1.0, with
+# the size and SHA-256 that package checks. Its code comes from GitHub at a commit (tools/fetch_models.py REPOS).
+GABORFORMER = ("https://huggingface.co/sevagh/gaborformer/resolve/615b26c7c63d60cc6fb3c1b5341d1a2665b1ba38/gaborformer-6s-fp16.safetensors",
+               695865040, "da03aaf3f9b96aa3638edc80efc6a5ab6835ef73404e34e153cfac99f9c99715")
 AUDIOSEP = ("Audio-AGI/AudioSep", "0807a713283035d8b0d0628f1b8e3d6580459f7b")  # a Space: its code is imported
 # Left out of the Space download: CLAP's training checkpoint, 2.2 GB, two thirds of it optimizer state. AudioSep's own
 # checkpoint holds the same 505 CLAP tensors bit for bit, and the engine fills CLAP from there (dekupaj/prompt.py).

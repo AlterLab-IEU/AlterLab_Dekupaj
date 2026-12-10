@@ -1,13 +1,13 @@
 """Music mode: a song in, every part out.
 
 1. vocals            anvuew's BS-RoFormer vocal model (GPL-3.0) -> vocals / instrumental
-2. families          Mini-BS-RoFormer V2.5 (CC BY-NC 4.0) on the instrumental -> drums, bass, other
+2. families          Gaborformer 6-stem (weights non-commercial) on the instrumental -> drums, bass, guitar, piano, other
 3. drum kit          DrumSep (MIT) on the drums -> kick / snare / cymbals / toms, as soft masks (dekupaj.partition)
 4. lead / backing    anvuew's karaoke model on the vocals
 5. lyrics            timed words (Whisper) on the lead vocal
 6. tempo and key
-Whatever a model leaves over goes to OTHER, so the rows always add back to the mix. Guitars, keys and named
-instruments inside the families came from models that state no licence; they are not in 3.4.
+Whatever a model leaves over goes to OTHER, so the rows always add back to the mix. The named instruments inside the
+families (sax, strings, synth...) came from a model that states no licence; they are not in 3.4 or 3.5.
 """
 from __future__ import annotations
 
@@ -40,7 +40,8 @@ FAMILY = {
 }
 NAMES = {"cymbals": "HI-HAT · CYMBALS", "hh": "HI-HAT", "other drums": "CYMBALS", "kick": "KICK", "snare": "SNARE", "toms": "TOMS", "other keys": "OTHER KEYS",
          "other guitar": "OTHER GUITARS", "other wind": "OTHER HORNS", "other strings": "STRINGS", "other percussion": "PERCUSSION",
-         "digital-piano": "ELECTRIC PIANO", "electric-guitar": "ELECTRIC GUITAR", "acoustic-guitar": "ACOUSTIC GUITAR"}
+         "digital-piano": "ELECTRIC PIANO", "electric-guitar": "ELECTRIC GUITAR", "acoustic-guitar": "ACOUSTIC GUITAR",
+         "guitar": "GUITARS"}
 # General MIDI program per stem, used by the MIDI export (drums use channel 10)
 GM = {"piano": 0, "digital-piano": 4, "harpsichord": 6, "organ": 16, "accordion": 21, "acoustic-guitar": 25, "electric-guitar": 27,
       "guitar": 27, "banjo": 105, "mandolin": 25, "ukulele": 24, "sitar": 104, "dobro": 25, "bass": 33, "double-bass": 32,
@@ -153,13 +154,16 @@ def run_song(pdir: Path, mix: np.ndarray, settings: dict, log, stage) -> dict:
     log(f"vocals {rms_db(vox):.1f} dB, instrumental {rms_db(inst):.1f} dB")
 
     # ---- 2. families
-    stage("Drums, bass, other", 0.14)
+    stage("Drums, bass, guitars, keys", 0.14)
     free_models()
     fam = retry_oom(engines.families, inst)
     left = inst - sum(fam.values())
     fam["other"] = fam["other"] + left  # exact partition of the instrumental
     if "vocals" in fam:  # what the family model still hears as voice belongs to the vocals
         vox = vox + fam.pop("vocals")
+    for k in ("guitar", "piano"):  # a guitar or piano row only when one plays; a whisper of it stays in OTHER
+        if k in fam and rms_db(fam[k]) <= -55:
+            fam["other"] = fam["other"] + fam.pop(k)
     log("families: " + ", ".join(f"{k} {rms_db(v):.0f}" for k, v in fam.items()))
 
     # ---- 3. the drum kit
@@ -178,6 +182,10 @@ def run_song(pdir: Path, mix: np.ndarray, settings: dict, log, stage) -> dict:
         cut["drums"] = [("other drums*", drums)]
     if "bass" in fam:
         cut.setdefault("bass", []).append(("bass", fam["bass"]))
+    if "guitar" in fam:
+        cut.setdefault("guitars", []).append(("guitar", fam["guitar"]))
+    if "piano" in fam:
+        cut.setdefault("keys", []).append(("piano", fam["piano"]))
     if rms_db(fam["other"]) > -55:
         cut["other"] = [("other*", fam["other"])]
     free_models()

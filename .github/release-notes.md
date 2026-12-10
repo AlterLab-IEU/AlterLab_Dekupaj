@@ -1,8 +1,30 @@
-DEKUPAJ 3.4.0 - every model it downloads states its licence.
+DEKUPAJ 3.5.0 - guitars and keys come apart again, and the drums and bass are cleaner.
 
 **Windows 10/11 x64**  `DEKUPAJ-Setup-win-x64.exe` · **macOS 13+, Apple Silicon**  `DEKUPAJ-mac-arm64.dmg`
 
-Four of the separation models in 3.3 stated no licence. 3.4 replaces them with models whose publishers state one:
+3.5 changes the model that splits a song's instrumental, and a film's music, into drums, bass and the rest:
+
+- **Gaborformer 6-stem** by Sevag Hanssian (weights for non-commercial use, code MIT) instead of Mini-BS-RoFormer V2.5.
+  A song gets its **GUITARS** and **KEYS** rows back, each when one plays; a film's music gets guitars and piano rows too.
+- **Better splits.** On MUSDB18's 14 validation songs: 12.80 dB SDR over vocals, drums, bass and other, against 12.26
+  for 3.4.0, 12.28 for 3.3's models and 9.29 for Demucs htdemucs_ft; better than 3.3 on 11 of the 14 songs. On the
+  first 12 test songs, which Gaborformer's author held out of its training: 10.74 dB against 10.34 for 3.3's models,
+  better on 9 of 12. Most of the gain is in the drums and the bass.
+- **Still not back:** the named instruments inside the families (strings, horns, synths, organ). They stay in OTHER.
+  The synthesised bass in the first minute of our own test song still lands mostly in OTHER (more of it reaches BASS
+  than in 3.4).
+- **About 0.6 GB more to download** (the new model is 696 MB, V2.5 was 92 MB): still about 8 GB of models, about
+  15 GB on disk once installed (14.8 GB measured on Windows, 19.7 GB at the peak). Set-up asks for 24 GB free and
+  stops below 23.
+- **Speed.** Splitting a song into vocals, drums, bass and the rest took 34 s per MUSDB18 song on an RTX 5090, against
+  26 s in 3.4. Without a GPU the new model is slow: it took 78 s for ten seconds of music on our processor.
+- **On a Mac** the new model runs on PyTorch: on the Apple GPU from macOS 15, on the processor on macOS 13 and 14, where
+  it will be slow. The macOS build runs it once on every release; we have not yet run 3.5 on a Mac ourselves, and the
+  Mac timings on the website are from 3.3.
+- **Updating** fetches Gaborformer and removes V2.5. Projects made with 3.3 and 3.4 open as they were.
+
+In 3.4.0, every model it downloads states its licence. Four of the separation models in 3.3 stated none, and 3.4
+replaced them with models whose publishers state one:
 
 - **Vocals:** anvuew's BS-RoFormer (GPL-3.0) instead of Revive v3e. It is the better vocal model: on MUSDB18 it beat
   Revive v3e on 11 of 12 test songs, by 0.9 dB on average. Singing left in a film's music uses it too.
@@ -102,8 +124,8 @@ From 3.3.3, which was not released on its own:
 - After setup the engine works offline and its log no longer fills with progress bars.
 - The same file now gives the same drum rows every time (the drum splitter used a random time shift on each run).
 
-Updating from 3.3.x: install over it. Setup runs again, downloads the three new models (about 0.5 GB), removes the
-four old ones and the files the engine never reads (7.4 GB on an install made by 3.3.3), and keeps your projects.
+Updating from 3.4.x or 3.3.x: install over it. Setup runs again, downloads what is new, removes the models 3.5 no
+longer uses and the files the engine never reads, and keeps your projects.
 
 The installers are small: on first launch DEKUPAJ installs its own Python and PyTorch and downloads about 8 GB of models
 (24 GB free during setup, about 15 GB once installed) into a folder you choose. Free for non-commercial use; see

@@ -3,7 +3,7 @@
 - Bandit v2 (Watcharasupat et al., code Apache-2.0, weights CC BY-SA 4.0): music / dialogue / effects, 48 kHz, per channel.
 - DBS-TIGER (Apache-2.0): a second opinion on the same three stems, mono.
 - BS-RoFormer via bs-roformer-infer (MIT): anvuew's vocal, lead / backing and de-reverb models (weights GPL-3.0).
-- Mini-BS-RoFormer V2.5 (HiDolen, CC BY-NC 4.0): drums, bass, other.
+- Gaborformer 6-stem (Sevag Hanssian; code MIT, weights for non-commercial use): drums, bass, guitar, piano, other.
 """
 from __future__ import annotations
 
@@ -27,8 +27,10 @@ BANDIT_REPO = ROOT / "third_party" / "bandit-v2"
 BANDIT_SR = 48000
 VOCALS = "roformer-model-bs-roformer-vocals-ft1-by-anvuew"
 KARAOKE = "roformer-model-bs-roformer-karaoke-by-anvuew"
-FAMILIES = "HiDolen/Mini-BS-RoFormer-V2.5-46.2M"  # pinned in tools/pins.py; its code runs from the cache (trust_remote_code)
-FAMILY_STEMS = ("bass", "drums", "other", "vocals")  # the order the model returns them in
+GABOR_REPO = ROOT / "third_party" / "gaborformer"  # its code, at the commit in tools/fetch_models.py REPOS
+FAMILIES = "gaborformer-6s"  # weights: tools/pins.py GABORFORMER, one file at one commit and checksum
+FAMILIES_FILE = MODELS / "gaborformer" / "gaborformer-6s-fp16.safetensors"
+FAMILY_STEMS = ("vocals", "drums", "bass", "guitar", "piano", "other")  # the order the model returns them in
 
 # Called once per model chunk as TICK(done, total) while a long pass runs (the film split, a RoFormer, transcription).
 # The pipeline sets it to move the stage label and to stop a cancelled job inside the pass (it raises), not only
@@ -317,7 +319,7 @@ def _mlx_wanted() -> bool:
     """Run the BS-RoFormers with MLX: on the Apple GPU, when mlx is installed (setup adds it on macOS 15+).
     DEKUPAJ_BACKEND=torch / mlx forces either. Measured on an M3 Max against torch 2.15 fp16 with the 3.3 models: vocals
     1.40x, families 1.71x, 53 stems 1.32x, lead/backing 1.87x, de-reverb 1.88x; float32 runs of both agree at 54-92 dB.
-    The 3.4 families model is not a bs-roformer-infer model and runs on torch."""
+    The families model (Gaborformer since 3.5) is not a bs-roformer-infer model and runs on torch."""
     want = os.environ.get("DEKUPAJ_BACKEND", "").strip().lower()
     if want == "torch" or (want != "mlx" and DEV != "mps"):
         return False
@@ -629,19 +631,41 @@ def _roformer_once(slug: str, x: np.ndarray) -> dict[str, np.ndarray]:
     return out
 
 
-# ---------------------------------------------------------------- drums, bass, other (Mini-BS-RoFormer V2.5)
+# ---------------------------------------------------------------- drums, bass, guitar, piano, other (Gaborformer 6-stem)
 @lru_cache(None)
-def families_model():
-    from transformers import AutoModel
+def families_model(batch: int = 4):
+    """Gaborformer's own loader (an invertible NSGT front end and a band-split RoPE transformer; 8 s chunks joined with
+    triangular windows at 50 % overlap). On NVIDIA it runs in bf16 autocast; on the Apple GPU and the processor in fp32.
+    Measured on the 5090: 5.8 GB at its peak with batch 4."""
+    if str(GABOR_REPO) not in sys.path:
+        sys.path.insert(0, str(GABOR_REPO))
+    from gaborformer.separate import load_separator
 
-    return AutoModel.from_pretrained(FAMILIES, trust_remote_code=True).to(DEV).eval()
+    run, names, _ = load_separator(str(FAMILIES_FILE), DEV, batch_size=batch)
+    if tuple(names) != FAMILY_STEMS:
+        raise RuntimeError(f"Gaborformer returns {names}, expected {FAMILY_STEMS}")
+    return run
+
+
+def _families_once(x: np.ndarray) -> np.ndarray:
+    """One piece: batch 4, then 1 if the GPU cap is hit. (6, 2, n)"""
+    from .gpu import empty_cache, is_oom
+
+    for batch in (4, 1):
+        try:
+            with torch.inference_mode():
+                return families_model(batch)(torch.from_numpy(np.ascontiguousarray(x)).float().to(DEV)).float().cpu().numpy()
+        except Exception as e:  # noqa: BLE001
+            if not is_oom(e) or batch == 1:
+                raise
+            families_model.cache_clear()
+            empty_cache()
 
 
 def families(x: np.ndarray, piece_s: float = 60.0, fade_s: float = 2.0) -> dict[str, np.ndarray]:
-    """(2, n) at 44.1 kHz -> {bass, drums, other, vocals}, the model's own waveforms (they need not add up to x: the
-    caller puts the leftover in OTHER). Long input runs in piece_s pieces joined with fade_s crossfades, so a feature's
-    music bed never sits on the GPU at once; TICK counts pieces."""
-    m = families_model()
+    """(2, n) at 44.1 kHz -> {vocals, drums, bass, guitar, piano, other}, the model's own waveforms (they need not add up
+    to x: the caller puts the leftover in OTHER). Long input runs in piece_s pieces joined with fade_s crossfades, so a
+    feature's music bed never sits on the GPU at once; TICK counts pieces."""
     n = x.shape[1]
     step, fade = int(piece_s * SR), int(fade_s * SR)
     spans = []
@@ -653,9 +677,7 @@ def families(x: np.ndarray, piece_s: float = 60.0, fade_s: float = 2.0) -> dict[
     out = {k: np.zeros((2, n), np.float32) for k in FAMILY_STEMS}
     weight = np.zeros(n, np.float32)
     for i, (a, b) in enumerate(spans):
-        with torch.inference_mode():
-            y = m.separate(torch.from_numpy(np.ascontiguousarray(x[:, a:b])).float().to(DEV), batch_size=4, verbose=False)
-        y = y.float().cpu().numpy()
+        y = _families_once(x[:, a:b])
         w = np.ones(b - a, np.float32)
         if a > 0:
             w[: 2 * fade] = np.linspace(0, 1, 2 * fade, dtype=np.float32)

@@ -20,6 +20,7 @@ ELSEWHERE = {
     "pretty_midi": "the MIDI environment (.venv-midi)",
     "look2hear": "third_party/TIGER",
     "src": "third_party/bandit-v2",
+    "gaborformer": "third_party/gaborformer (its runtime needs torch, numpy and safetensors, all installed)",
     "models": "third_party/AudioSep",
     "utils": "third_party/AudioSep",
     "tools": "engine/tools",
