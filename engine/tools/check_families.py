@@ -1,7 +1,9 @@
 """The families model on this machine, for the CI smoke test: fetch Gaborformer's code and weights exactly as set-up
-does (pinned commit, pinned size and SHA-256), split ten seconds of noise with engines.families() on the device the
-engine picks (NVIDIA, the Apple GPU or the processor) and check the six stems. CI runners are too small for the whole
-model set; this one model is what a song and a film's music bed go through, so it is checked on every platform.
+does (pinned commit, pinned size and SHA-256), split three seconds of noise with engines.families() on the device the
+engine picks (NVIDIA, the Apple GPU or the processor) and check the six stems. GitHub's runners have no usable GPU: on
+its Mac runner ten seconds took 1,120 s on the processor; three seconds take about 60 % of that (one model chunk). CI
+runners are too small for the whole model set; this one model is what a song and a film's music bed go through, so it
+is checked on every platform.
 python tools/check_families.py   -> "## families ok <device> ..." or a traceback and exit 1"""
 import ast
 import io
@@ -33,9 +35,10 @@ import numpy as np  # noqa: E402
 
 from dekupaj import engines  # noqa: E402
 
-x = (np.random.default_rng(0).standard_normal((2, 10 * 44100)) * 0.1).astype(np.float32)
+SECONDS = 3
+x = (np.random.default_rng(0).standard_normal((2, SECONDS * 44100)) * 0.1).astype(np.float32)
 t = time.time()
 y = engines.families(x)
 assert tuple(y) == engines.FAMILY_STEMS, tuple(y)
 assert all(v.shape == x.shape and np.isfinite(v).all() for v in y.values()), {k: v.shape for k, v in y.items()}
-print(f"## families ok {engines.DEV} {time.time() - t:.1f} s for 10 s: " + ", ".join(f"{k} {v.shape}" for k, v in y.items()), flush=True)
+print(f"## families ok {engines.DEV} {time.time() - t:.1f} s for {SECONDS} s: " + ", ".join(f"{k} {v.shape}" for k, v in y.items()), flush=True)

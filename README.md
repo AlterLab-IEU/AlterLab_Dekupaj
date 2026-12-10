@@ -138,7 +138,7 @@ Everything runs on your machine. There is no account and nothing you open is upl
 | Installer | You need |
 |---|---|
 | **Windows 10 and 11, x64**<br>[DEKUPAJ-Setup-win-x64.exe](https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-Setup-win-x64.exe) | 16 GB RAM. An NVIDIA GPU with 8 GB or more is recommended; without one it runs on the processor, slowly |
-| **macOS 13 and later, Apple Silicon**<br>[DEKUPAJ-mac-arm64.dmg](https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg) | 16 GB memory minimum, 32 GB comfortable. The Apple GPU is used from macOS 15 |
+| **macOS 26 Tahoe and macOS 27, Apple Silicon**<br>[DEKUPAJ-mac-arm64.dmg](https://github.com/AlterLab-IEU/AlterLab_Dekupaj/releases/latest/download/DEKUPAJ-mac-arm64.dmg) | 16 GB memory minimum, 32 GB comfortable. Separation runs on the Apple GPU |
 
 1. **Download the installer.** It is about 140 MB and carries the app, not the models.
 2. **Let it set itself up.** On first launch DEKUPAJ installs its own Python and PyTorch and downloads its models into one folder you choose: about 8 GB of models, with 24 GB free while it works. That took us 25 minutes on a fast day and about an hour on a slow one. If a download stops, press *try again*: set-up carries on from where it stopped.
@@ -147,7 +147,7 @@ Everything runs on your machine. There is no account and nothing you open is upl
 > [!NOTE]
 > The installers are not code-signed or notarised.
 > **Windows:** if SmartScreen appears, choose *More info*, then *Run anyway*.
-> **macOS:** the first time, right-click the app and choose *Open* (macOS 15: *System Settings, Privacy & Security, Open Anyway*). If macOS says the app is damaged, run `xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app`.
+> **macOS:** the first time, open the app and close the warning, then go to *System Settings, Privacy & Security* and press *Open Anyway* under Security. If macOS says the app is damaged, run `xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app`.
 
 Set-up downloads each model from its publisher at a fixed version and checks every file against a checksum, so what you install is what was tested. The list, with every licence, is in [MODELS.md](MODELS.md).
 
@@ -233,8 +233,7 @@ npm start
 `DEKUPAJ-full-mac-arm64.dmg` carries everything first-run set-up would otherwise download: Python, every
 library as a wheel, ffmpeg, the models and the Hugging Face cache. Set-up installs from it without the network in under a
 minute. When the data folder is on the same disk as the app, the models are APFS clones of the app's copy and take no
-extra space (about 1 GB in all for the Python environments). Anything missing from the pack is still downloaded. The
-bundled libraries need macOS 14 or later; on macOS 13 set-up installs them online and still takes the models from the DMG.
+extra space (about 1 GB in all for the Python environments). Anything missing from the pack is still downloaded.
 
 Build it on an Apple Silicon Mac with a finished DEKUPAJ install, which the pack is taken from:
 

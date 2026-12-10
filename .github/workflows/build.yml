@@ -16,8 +16,14 @@ jobs:
         include:
           - os: windows-latest
             file: DEKUPAJ-Setup-win-x64.exe
-          - os: macos-latest
+            publish: true
+          # the DMG is built on the oldest macOS it supports (26) and the same build is checked on macOS 27
+          - os: macos-26
             file: DEKUPAJ-mac-arm64.dmg
+            publish: true
+          - os: xcode-27
+            file: DEKUPAJ-mac-arm64.dmg
+            publish: false
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -43,6 +49,16 @@ jobs:
           CC: "false"
           CXX: "false"
         run: node scripts/ci-smoke.js "$RUNNER_TEMP/dk" 2>&1 | tee smoke.log
+      - name: macOS version, minimum version and signature of the app
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          sw_vers
+          app=$(ls -d dist/mac*/*.app 2>/dev/null | head -1)
+          if [ -z "$app" ]; then echo "no .app under dist"; ls dist; exit 0; fi
+          /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist" || true
+          codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier|TeamIdentifier' || true
+          codesign --verify --deep --strict "$app" && echo 'signature verifies' || echo 'signature does not verify'
       - name: smoke log
         if: always()
         uses: actions/upload-artifact@v4
@@ -53,6 +69,7 @@ jobs:
             ${{ runner.temp }}/dk/logs/*.log
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
+        if: matrix.publish
         with:
           name: ${{ matrix.file }}
           path: desktop/dist/${{ matrix.file }}

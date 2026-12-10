@@ -21,7 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS: 26 and 27 (GitHub's xcode-27 image runs macOS 27), the two versions the DMG supports
+        os: [ubuntu-latest, windows-latest, macos-26, xcode-27]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:

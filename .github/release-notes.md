@@ -1,6 +1,16 @@
-DEKUPAJ 3.5.0 - guitars and keys come apart again, and the drums and bass are cleaner.
+DEKUPAJ 3.5.1 - guitars and keys come apart again, the drums and bass are cleaner, and the Mac app is made for macOS 26 and 27.
 
-**Windows 10/11 x64**  `DEKUPAJ-Setup-win-x64.exe` · **macOS 13+, Apple Silicon**  `DEKUPAJ-mac-arm64.dmg`
+**Windows 10/11 x64**  `DEKUPAJ-Setup-win-x64.exe` · **macOS 26 Tahoe and macOS 27, Apple Silicon**  `DEKUPAJ-mac-arm64.dmg`
+
+3.5.1 is for the current macOS:
+
+- **The Mac app needs macOS 26 Tahoe or macOS 27.** It runs its separation on the Apple GPU there. On older versions
+  DEKUPAJ fell back to the processor, where 3.5's new model takes hours for one song, so macOS now declines to open the
+  app on them.
+- The DMG is built on macOS 26 and the same build is checked on macOS 27 for every release: set-up, the new model, the
+  engine. GitHub's Mac machines have no usable GPU, so that check runs on the processor; speed on the Apple GPU is
+  measured on our own Macs.
+- First launch on a Mac: open the app and close the warning, then *System Settings, Privacy & Security, Open Anyway*.
 
 3.5 changes the model that splits a song's instrumental, and a film's music, into drums, bass and the rest:
 
@@ -18,9 +28,7 @@ DEKUPAJ 3.5.0 - guitars and keys come apart again, and the drums and bass are cl
   stops below 23.
 - **Speed.** Splitting a song into vocals, drums, bass and the rest took 34 s per MUSDB18 song on an RTX 5090, against
   26 s in 3.4. Without a GPU the new model is slow: it took 78 s for ten seconds of music on our processor.
-- **On a Mac** the new model runs on PyTorch: on the Apple GPU from macOS 15, on the processor on macOS 13 and 14, where
-  it will be slow. The macOS build runs it once on every release; we have not yet run 3.5 on a Mac ourselves, and the
-  Mac timings on the website are from 3.3.
+- **On a Mac** the new model runs on PyTorch on the Apple GPU. The Mac timings on the website are from 3.3.
 - **Lyrics** no longer carry lines like "Thank you." or "Bye." that the speech model invents over a held note or a
   guitar solo. A line with more in it ("I want to thank you...") is kept.
 - **Updating** fetches Gaborformer and removes V2.5. Projects made with 3.3 and 3.4 open as they were.
@@ -134,7 +142,7 @@ The installers are small: on first launch DEKUPAJ installs its own Python and Py
 `MODELS.md` for each model's licence.
 
 - Windows: NVIDIA GPU recommended. Not code-signed: SmartScreen → *More info* → *Run anyway*.
-- macOS: not notarised. First launch: right-click → *Open* (macOS 15: System Settings → Privacy & Security → Open Anyway).
-  If macOS says the app is damaged: `xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app`.
+- macOS 26 or 27: not notarised. First launch: open the app, close the warning, then System Settings → Privacy & Security
+  → Open Anyway. If macOS says the app is damaged: `xattr -dr com.apple.quarantine /Applications/DEKUPAJ.app`.
 
 Checksums: `SHA256SUMS.txt`.
